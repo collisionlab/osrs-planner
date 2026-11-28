@@ -24,7 +24,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import shortestpath.WorldPointUtil;
 import shortestpath.poh.PohService;
-import shortestpath.requirement.model.VarRequirement;
 import shortestpath.routeapi.RouteApi;
 import shortestpath.routeapi.RoutePlans;
 import shortestpath.transport.ResourceLoader;
@@ -201,7 +200,7 @@ public final class TransportCatalog {
         /** -1 when any wilderness level will do. */
         public final int maxWildernessLevel;
         public final List<RouteApi.Capability> requirements;
-        /** Game state checks, as {@code varbit 1234 = 5}. */
+        /** Game state checks, as {@code varbit 3534 OLAF_QUEST_VAR > 59}. */
         public final List<String> varChecks;
         public final List<Source> sources;
 
@@ -214,7 +213,7 @@ public final class TransportCatalog {
             this.consumable = transport.isConsumable();
             this.maxWildernessLevel = transport.getMaxWildernessLevel();
             this.requirements = RoutePlans.requirements(transport, itemName);
-            this.varChecks = transport.getVarRequirements().stream().map(TransportCatalog::describe).sorted().collect(Collectors.toList());
+            this.varChecks = transport.getVarRequirements().stream().map(GameNames::describe).sorted().collect(Collectors.toList());
             this.sources = entry.sources;
         }
     }
@@ -561,11 +560,6 @@ public final class TransportCatalog {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private static String describe(VarRequirement requirement) {
-        String kind = requirement.getVarType() == null ? "var" : requirement.getVarType().name().toLowerCase().replace('_', ' ');
-        return kind + " " + requirement.getId() + " " + requirement.getCheckType() + " " + requirement.getValue();
     }
 
     private static String resource(String path) {

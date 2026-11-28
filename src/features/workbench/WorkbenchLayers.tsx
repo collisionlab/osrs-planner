@@ -10,6 +10,7 @@ import type { WorldBox } from "../../map/insets/projection";
 import { TONES } from "../../map/insets/routeStyles";
 import { bankFeatures, bankKey, bankOf, loadBanks, type Bank, type Banks } from "./banks";
 import { useRoutingLayers } from "./RoutingPanel";
+import { Named, useGameNames } from "./gameNames";
 import { FAMILIES, loadDetail, loadMeta, loadNetworks, loadView, networkKey, sourceUrl, toneOf, toneOfType, TRANSPORTS_MAX_RESOLUTION, typeName,
   readLayerSettings, viewOverlay, WORKBENCH_LAYERS, writeLayerSettings, type LayerSettings, type TransportDetail, type TransportMeta, type TransportNetwork, type TransportSummary, type TransportView } from "./transports";
 
@@ -22,6 +23,7 @@ export function TypeSwatch({ type, teleport }: { type: string; teleport: boolean
 
 export function TransportDetailPanel({ detail, meta, onShow }: { detail: TransportDetail; meta?: TransportMeta; onShow(point: WorldPoint): void }) {
   const tile = (p: WorldPoint | null) => p ? <button type="button" className="wb-tile" title="Show on the map" onClick={() => onShow(p)}>{point(p)}</button> : <i>anywhere</i>;
+  const names = useGameNames(useMemo(() => detail.sources.map(source => source.fields), [detail]));
   const needs = [...detail.requirements.map(requirement => <span key={requirement.kind + requirement.name} className={`wb-chip ${requirement.kind}`}>{requirement.name}</span>),
     ...detail.varChecks.map(check => <span key={check} className="wb-chip var">{check}</span>)];
   return <section className="wb-detail" aria-label="Transport">
@@ -36,7 +38,8 @@ export function TransportDetailPanel({ detail, meta, onShow }: { detail: Transpo
         <details key={source.role + source.line} className="wb-source">
           <summary><a href={meta ? sourceUrl(meta.plugin, source) : undefined} target="_blank" rel="noreferrer">{source.file.split("/").at(-1)}:{source.line}</a>
             {source.role !== "row" && ` (${source.role})`}{source.section && <span className="wb-note"> · {source.section}</span>}</summary>
-          <div className="wb-details">{Object.entries(source.fields).filter(([, value]) => value).map(([name, value]) => <span key={name}><b>{name}</b> {value}</span>)}</div>
+          <div className="wb-details">{Object.entries(source.fields).filter(([, value]) => value).map(([name, value]) =>
+            <span key={name}><b>{name}</b> <Named field={name} text={value} names={names} /></span>)}</div>
         </details>) : "no source row matched"}</dd>
     </dl>
   </section>;

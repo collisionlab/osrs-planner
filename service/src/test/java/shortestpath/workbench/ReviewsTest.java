@@ -148,6 +148,7 @@ class ReviewsTest {
         Workbench.routes(app, reviews);
         app.exception(Reviews.NotServed.class, (error, ctx) -> ctx.status(404));
         app.exception(Reviews.NotFound.class, (error, ctx) -> ctx.status(404));
+        app.exception(IllegalArgumentException.class, (error, ctx) -> ctx.status(400));
         ObjectMapper mapper = new ObjectMapper();
         JavalinTest.test(app, (server, client) -> {
             var pinned = client.get("/workbench/v1/github/Owner/repo/pull/7/files/" + master + ".." + head);
@@ -166,6 +167,12 @@ class ReviewsTest {
             assertEquals(200, client.get("/workbench/v1/github/Owner/repo/pulls").code());
             assertEquals(1, meters.get("workbench_requests").tags("route", "files", "status", "200").timer().count());
             assertEquals(1, meters.get("workbench_requests").tags("route", "compare", "status", "404").timer().count());
+            assertEquals(204, client.post("/workbench/v1/views?view=review").code());
+            assertEquals(204, client.post("/workbench/v1/views?view=review").code());
+            assertEquals(400, client.post("/workbench/v1/views?view=anything").code());
+            assertEquals(400, client.post("/workbench/v1/views").code());
+            assertEquals(2, meters.get("workbench_views_total").tags("view", "review").counter().count());
+            assertEquals(1, meters.find("workbench_views_total").counters().size());
         });
     }
 

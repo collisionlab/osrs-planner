@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * What the workbench's backend reports to {@code /metrics}: git (the only thing that can be slow),
- * GitHub's pull request listing and its rate limit, and the open list's freshness. Records nothing
- * until {@link #bindTo} is given the service's registry.
+ * GitHub's pull request listing and its rate limit, the open list's freshness, and which pages are
+ * opened. Records nothing until {@link #bindTo} is given the service's registry.
  */
 final class WorkbenchMetrics {
     private volatile MeterRegistry registry = new CompositeMeterRegistry();
@@ -61,6 +61,12 @@ final class WorkbenchMetrics {
     void reviewBuilt(long nanos) {
         Timer.builder("workbench_review_build_duration").publishPercentileHistogram()
             .maximumExpectedValue(Duration.ofSeconds(120)).register(registry).record(Duration.ofNanos(nanos));
+    }
+
+    /** A workbench page opened, by its name ({@code review}, {@code transports}, ...). */
+    void view(String view) {
+        Counter.builder("workbench_views_total").tag("view", view)
+            .description("Workbench pages opened, as the pages report them").register(registry).increment();
     }
 
     /** A request to the workbench API, by route ({@code files}, {@code pull}, {@code pulls}, ...) and status. */

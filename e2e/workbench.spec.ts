@@ -28,7 +28,8 @@ const REVIEW = {
       head: transport(3, "Tears of Guthix", point(3227, 9526, 2), point(3224, 9504, 2), "Attract Light creature 5435", { Items: "Light source" }),
       fields: [{ name: "Items", before: "", after: "Light source" }] }] },
     { id: "transports-5", file: FILE, title: "The Fractured Archive entrance", changes: [
-      { kind: "added", base: null, head: transport(5, "The Fractured Archive entrance", point(4053, 4568, 0), point(4127, 5508, 0), "Crawl-through Opening 62542"), fields: [] },
+      { kind: "added", base: null, head: transport(5, "The Fractured Archive entrance", point(4053, 4568, 0), point(4127, 5508, 0), "Crawl-through Opening 62542",
+        { Items: "952=1", Varbits: "3534>59" }), fields: [] },
       { kind: "added", base: null, head: transport(6, "The Fractured Archive entrance", point(4127, 5508, 0), point(4053, 4568, 0), "Enter Opening 63009"), fields: [] }] },
   ],
 };
@@ -48,6 +49,8 @@ async function mockService(page: Page, { newer = false } = {}) {
     if (pathname === review || pathname === `${review}/files/${BASE}..${HEAD}`) return route.fulfill({ json: REVIEW });
     if (pathname === "/api/workbench/v1/github/Skretzo/shortest-path/pulls") return route.fulfill({ json: PULLS });
     if (pathname === `${review}/heads`) return route.fulfill({ json: { base: BASE, head: newer ? NEWER : HEAD } });
+    if (pathname === "/api/workbench/v1/names") return route.fulfill({ json: { items: { 952: "Spade" }, varbits: { 3534: "OLAF_QUEST_VAR" }, varplayers: {} } });
+    if (pathname === "/api/workbench/v1/views") return route.fulfill({ status: 204 });
     // The route service isn't needed (only the inset map's optional plane links ask).
     return route.fulfill({ status: 404, json: {} });
   });
@@ -77,7 +80,9 @@ test("reviews a pull request's transport rows on the inset map", async ({ page }
   await mockService(page);
   await unname(page, "The Fractured Archive");
   const collision = page.waitForRequest(`${tiles.base}/collision/${tiles.version}/p2/8/35/129.bin`);
+  const counted = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/api/workbench/v1/views?view=review"));
   await page.goto("/github/Skretzo/shortest-path/pull/839");
+  await counted;
   // The link names the push it shows, so it shows the same rows for good.
   await expect(page).toHaveURL(`/github/Skretzo/shortest-path/pull/839/files/${BASE}..${HEAD}`);
   await expect(page).toHaveTitle("Review Skretzo/shortest-path#839 · Workbench");
@@ -97,6 +102,9 @@ test("reviews a pull request's transport rows on the inset map", async ({ page }
   await page.keyboard.press("j");
   await expect(page).toHaveURL(/#unit=transports-5$/);
   await expect(page.locator(".inset-label", { hasText: "The Fractured Archive entrance (from PR)" })).toBeVisible();
+  // Item and varbit ids show by name, with the id in the tooltip.
+  await expect(rows.getByTitle("item 952").first()).toHaveText("Spade");
+  await expect(rows.getByTitle("varbit 3534").first()).toHaveText("OLAF_QUEST_VAR");
   await expect(rows.getByRole("link", { name: "5" })).toHaveAttribute("href",
     new RegExp(`^https://github\\.com/Skretzo/shortest-path/compare/${MERGE_BASE}\\.\\.\\.${HEAD}#diff-[0-9a-f]{64}R5$`));
   await expect(page.locator(".wb-footer")).toContainText(`Tiles and collision ${tiles.version}`);

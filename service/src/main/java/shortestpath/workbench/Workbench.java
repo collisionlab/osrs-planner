@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.regex.Matcher;
@@ -25,6 +27,9 @@ public final class Workbench {
     private static final Pattern PULL_RANGE = Pattern.compile("^([0-9a-f]{40})\\.\\.([0-9a-f]{40})$");
     private static final String STARTED = "workbench.started";
     private static final String IMMUTABLE = "public, max-age=31536000, immutable";
+    /** The workbench's pages, as its frontend names them (src/features/workbench/views.ts). */
+    static final Set<String> VIEWS = Set.of("home", "transports", "invariants", "candidates", "insets", "benchmarks",
+        "underground", "review", "missing");
 
     private Workbench() { }
 
@@ -94,6 +99,45 @@ public final class Workbench {
         });
     }
 
+    /** Names for the ids in transport rows, at most this many of each kind a request. */
+    static final int MAX_NAMES = 200;
+
+    /**
+     * {@code GET /workbench/v1/names?items=952,1&varbits=3534&varplayers=281}: what each id is called,
+     * by kind, for showing rows by name. Ids nothing names are left out.
+     */
+    public static void nameRoutes(Javalin app, IntFunction<String> itemName) {
+        app.get("/workbench/v1/names", ctx -> {
+            Map<String, Map<Integer, String>> body = new LinkedHashMap<>();
+            body.put("items", names(ctx.queryParam("items"), id -> GameNames.item(id, itemName)));
+            body.put("varbits", names(ctx.queryParam("varbits"), GameNames::varbit));
+            body.put("varplayers", names(ctx.queryParam("varplayers"), GameNames::varplayer));
+            ctx.header("Cache-Control", "public, max-age=86400").json(body);
+        });
+    }
+
+    static Map<Integer, String> names(String ids, IntFunction<String> name) {
+        Map<Integer, String> result = new TreeMap<>();
+        if (ids == null || ids.isBlank()) {
+            return result;
+        }
+        String[] parts = ids.split(",");
+        if (parts.length > MAX_NAMES) {
+            throw new IllegalArgumentException("at most " + MAX_NAMES + " ids of a kind");
+        }
+        for (String part : parts) {
+            if (!part.matches("^\\d{1,7}$")) {
+                throw new IllegalArgumentException("not an id: " + part);
+            }
+            int id = Integer.parseInt(part);
+            String named = name.apply(id);
+            if (named != null) {
+                result.put(id, named);
+            }
+        }
+        return result;
+    }
+
     /** The banks of the bundled plugin, all at once (there are about a hundred), for the explorer's banks layer. */
     public static void bankRoutes(Javalin app, Supplier<BankCatalog> catalog, Provenance provenance) {
         app.get("/workbench/v1/banks", ctx -> {
@@ -148,6 +192,16 @@ public final class Workbench {
                 reviews.metrics().request(route(ctx.endpointHandlerPath()), ctx.statusCode(), System.nanoTime() - started);
             }
         });
+        // A page of the workbench was opened, for counting which tools are used. The page sends it as
+        // a beacon, since the API answers it reads are mostly cached at the edge and never get here.
+        app.post("/workbench/v1/views", ctx -> {
+            String view = ctx.queryParam("view");
+            if (view == null || !VIEWS.contains(view)) {
+                throw new IllegalArgumentException("unknown view");
+            }
+            reviews.metrics().view(view);
+            ctx.header("Cache-Control", "no-store").status(204);
+        });
         // The open pull requests that change transports, listed again every few minutes.
         app.get(github + "/pulls", ctx ->
             ctx.header("Cache-Control", "public, max-age=60").json(reviews.openPulls(repository(ctx, reviews))));
@@ -190,6 +244,10 @@ public final class Workbench {
             return "pulls";
         } else if (path.contains("/compare/")) {
             return "compare";
+        } else if (path.endsWith("/names")) {
+            return "names";
+        } else if (path.endsWith("/views")) {
+            return "views";
         } else if (path.contains("/transports")) {
             return path.endsWith("/transports") ? "transports" : path.endsWith("{id}") ? "transport" : path.substring(path.lastIndexOf('/') + 1);
         }

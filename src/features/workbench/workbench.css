@@ -214,3 +214,5 @@ button.wb-chip[aria-pressed="true"] { border-color: var(--orange); }
 .wb-verdict { display: inline-block; margin-right: 8px; padding: 1px 6px; color: #141914; font: 10px var(--pixel); vertical-align: middle; }
 .wb-steps { margin: 0; padding-left: 18px; }
 .wb-steps li { margin: 2px 0; }
+/* An id in a transport row shown by name (gameNames.tsx); the id is in the tooltip. */
+.wb-named { text-decoration: underline dotted var(--muted); text-underline-offset: 2px; cursor: help; }
