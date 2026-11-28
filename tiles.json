@@ -7,16 +7,16 @@
     "blueprint"
   ],
   "insets": {
-    "version": "096c018d5a2a6c540599587b",
+    "version": "d2e2af61cd6b95cdfec54b52",
     "tileVersion": "2777-f44651b39dd6"
   },
   "routingLayers": {
-    "version": "34a3a907c12da90261786c01",
-    "tileVersion": "2772-f44651b39dd6",
-    "collisionContentSha256": "54ba7be69fa68db4a6cc2acc8ddeddf89b51815a11bc7acab67722f726d5e51b",
-    "transportSha256": "d3668fe68428ced2eaa18d44d50c63a6add85eb1dfc5689ea8bbf3df7a34ac3e",
-    "separatorSha256": "37d6a546752ce66283e32da63ee670b5536f50838b37a4c83c2d754f09e0e267",
-    "pluginRevision": "8bd3cc639216d9187a15d04f0e7ea8be014358e0",
-    "generatorSha256": "52144729101aca5ff36901e2c6bd9c0ab6d3563b38a6c2f36343a978dd748698"
+    "version": "4a8486107944e6c5ae6b8a98",
+    "tileVersion": "2777-f44651b39dd6",
+    "collisionContentSha256": "dc6a7c54ef69da46e55f7fc17fbf6fd78eadcdd63c59bf801ced70a40e029c18",
+    "transportSha256": "c48b87107698616f23ec1446dedcb322258befd510ebd6faaa527c2fe2f3416a",
+    "separatorSha256": "513da8e23ffcb05532352c25e3cb740488fb6ab3ff497efb7b49fc00bdc0cb36",
+    "pluginRevision": "5ab412bc767d94fcede236611e5fd73c5eee74e5",
+    "generatorSha256": "e1570ee87fe939e6b5752a3e3c9390f0eb23fcee2b816c234897db6bd31bf505"
   }
 }
