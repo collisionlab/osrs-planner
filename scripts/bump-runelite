@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Opens, or refreshes, a PR moving gradle.properties' runeLiteVersion to RuneLite's latest release.
+# CI merges collisionlab-bot's pin/* PRs once the tests pass. A PR someone has pushed fixes to is left
+# alone until it is merged or closed.
+#
+#   scripts/bump-runelite     (from a checkout of main; GH_TOKEN: collisionlab-bot, osrs-planner)
+set -euo pipefail
+
+repo=collisionlab/osrs-planner
+branch=pin/runelite
+bot=collisionlab-bot
+metadata=https://repo.runelite.net/net/runelite/client/maven-metadata.xml
+
+current=$(sed -n 's/^runeLiteVersion=//p' gradle.properties)
+latest=$(curl -fsS "$metadata" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+if ! [[ "$latest" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+  echo "unexpected RuneLite release '$latest' in $metadata" >&2
+  exit 1
+fi
+if [ "$current" = "$latest" ]; then
+  echo "RuneLite is already at its latest release $latest"
+  exit 0
+fi
+
+if git fetch -q origin "$branch" 2>/dev/null; then
+  if git log --format=%an "HEAD..FETCH_HEAD" | grep -qv "^$bot\$"; then
+    echo "$branch has commits from someone other than $bot; leaving it alone"
+    exit 0
+  fi
+fi
+
+git switch -q -C "$branch"
+sed -i "s/^runeLiteVersion=.*/runeLiteVersion=$latest/" gradle.properties
+git -c user.name="$bot" -c user.email="$bot@users.noreply.github.com" \
+  commit -q -am "Update RuneLite to $latest"
+git push -q -f origin "$branch"
+
+title="Update RuneLite to $latest"
+body=$(cat <<BODY
+Moves the service's RuneLite from \`$current\` to \`$latest\`, RuneLite's latest release: new game content's
+varbit, varplayer and item names (the workbench's \`/workbench/v1/names\`) and whatever else the client changed.
+
+- Releases: https://github.com/runelite/runelite/releases/tag/runelite-parent-$latest
+- Changes: https://github.com/runelite/runelite/compare/runelite-parent-$current...runelite-parent-$latest
+
+Merges itself once CI passes. If it fails, push fixes to \`$branch\`; this job won't overwrite them.
+BODY
+)
+pr=$(gh pr list --repo "$repo" --head "$branch" --state open --json number --jq '.[0].number // empty')
+if [ -n "$pr" ]; then
+  gh pr edit "$pr" --repo "$repo" --title "$title" --body "$body"
+else
+  gh pr create --repo "$repo" --base main --head "$branch" --title "$title" --body "$body"
+fi

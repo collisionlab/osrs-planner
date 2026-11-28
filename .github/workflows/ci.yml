@@ -55,8 +55,8 @@ jobs:
           retention-days: 14
 
   # collisionlab-bot's pins merge themselves once the tests pass, unless they were opened as drafts for
-  # review: tiles pins from collisionlab/osrs-tiles, and tooling bumps from bump-tooling.yml. Merging
-  # releases them.
+  # review: tiles pins from collisionlab/osrs-tiles, tooling bumps from bump-tooling.yml and RuneLite
+  # bumps from bump-runelite.yml. Merging releases them.
   merge-pin:
     needs: test
     if: >-

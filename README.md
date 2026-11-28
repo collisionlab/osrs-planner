@@ -114,6 +114,12 @@ to master's head; it merges itself once CI passes, and so releases. When the gua
 planner fixes to `pin/tooling`; the job leaves a branch with other people's commits alone. Run it early
 with `gh workflow run bump-tooling -R collisionlab/osrs-planner`.
 
+RuneLite follows its latest release the same way. Tooling and the plugin ask for `latest.release`;
+the build uses `runeLiteVersion` from `gradle.properties` instead, so each release says which RuneLite it
+has (the workbench names varbits, varplayers and new items from it). Each day `bump-runelite.yml` runs
+`scripts/bump-runelite`, which opens a `pin/runelite` PR when RuneLite publishes a release; it merges
+itself once CI passes. Run it early with `gh workflow run bump-runelite -R collisionlab/osrs-planner`.
+
 The planner owns its contracts in `schemas/`: `route-api-v1` and the `account-v1` it references.
 
 ## Workbench
