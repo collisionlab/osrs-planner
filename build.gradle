@@ -9,6 +9,19 @@ allprojects {
         mavenCentral()
     }
 
+    // RuneLite at gradle.properties' pin wherever the build asks for latest.release (tooling and the
+    // plugin do), so a release says which RuneLite it has. Other net.runelite artifacts the client
+    // depends on keep their own versions. Tooling's own build, compiled separately, still resolves
+    // latest.release, which the pin follows within a day.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == 'net.runelite' && requested.version == 'latest.release') {
+                useVersion(runeLiteVersion)
+                because 'gradle.properties pins RuneLite'
+            }
+        }
+    }
+
     // Like the plugin and tooling: Java 11 bytecode.
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
