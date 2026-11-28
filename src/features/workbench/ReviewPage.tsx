@@ -10,6 +10,7 @@ import type { WorldPoint } from "../../domain/contracts";
 import { OpenPullPicker } from "./OpenPulls";
 import { loadCollisionManifest, type CollisionManifest } from "./provenance";
 import { changeOfKey, unitOverlay } from "./review";
+import { Named, useGameNames } from "./gameNames";
 import { useUrlLayerSettings, useWorkbenchLayers } from "./WorkbenchLayers";
 import "./workbench.css";
 
@@ -61,6 +62,8 @@ function RowTable({ review, unit, selected, onSelect, onShow }: { review: Review
       row(change).line, change.head ? "R" : "L")] as const)).then(entries => { if (live) setLinks(new Map(entries)); });
     return () => { live = false; };
   }, [review, unit]);
+  const names = useGameNames(useMemo(() => unit.changes.flatMap(change => [change.base?.fields ?? {}, change.head?.fields ?? {},
+    ...change.fields.flatMap(field => [{ [field.name]: field.before }, { [field.name]: field.after }])]), [unit]));
   return <table className="wb-rows">
     <thead><tr><th /><th>Line</th><th>Origin</th><th>Destination</th><th>Object / info</th><th>Details</th></tr></thead>
     <tbody>{unit.changes.map(change => {
@@ -68,7 +71,9 @@ function RowTable({ review, unit, selected, onSelect, onShow }: { review: Review
       const changed = new Map(change.fields.map(field => [field.name, field]));
       const cell = (name: string, value?: string) => {
         const field = changed.get(name);
-        return field ? <><del>{field.before || "∅"}</del> → <ins>{field.after || "∅"}</ins></> : value;
+        const named = (text: string) => <Named field={name} text={text} names={names} />;
+        return field ? <><del>{field.before ? named(field.before) : "∅"}</del> → <ins>{field.after ? named(field.after) : "∅"}</ins></>
+          : value && named(value);
       };
       const details = DETAIL.filter(name => shown.fields[name] || changed.has(name));
       return <tr key={`${shown.line}-${change.kind}`} className={change === selected ? "selected" : undefined} onClick={() => onSelect(change)}>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { OpenPullList } from "./OpenPulls";
 import { ReviewPage } from "./ReviewPage";
 import { TransportExplorer } from "./TransportExplorer";
@@ -8,6 +8,7 @@ import { CandidatesPage } from "./CandidatesPage";
 import { BenchmarksPage } from "./BenchmarksPage";
 import { InsetInvestigation } from "./investigation/InsetInvestigation";
 import { UndergroundPage } from "./UndergroundPage";
+import { recordView, viewOf } from "./views";
 import "./workbench.css";
 
 /**
@@ -22,6 +23,10 @@ export function WorkbenchRoutes() {
     document.head.append(robots);
     return () => robots.remove();
   }, []);
+  // Once each time a tool is opened, not per change of its path, query or hash (a review moving to
+  // its pinned range, its selected row, the map's view).
+  const view = viewOf(useLocation().pathname);
+  useEffect(() => recordView(view), [view]);
   return <Routes>
     <Route path="/" element={<WorkbenchHome />} />
     <Route path="/transports" element={<TransportExplorer />} />

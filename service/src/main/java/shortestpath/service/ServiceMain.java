@@ -197,6 +197,7 @@ public final class ServiceMain {
         Workbench.routes(app, reviews);
         Workbench.transportRoutes(app, transports, Provenance.bundled());
         Workbench.bankRoutes(app, banks, Provenance.bundled());
+        Workbench.nameRoutes(app, ItemCatalog::name);
         Supplier<Benchmarks> benchmarks = memoize(() -> new Benchmarks(engine.routingStatic(), Provenance.bundled(), ItemCatalog::name));
         Workbench.benchmarkRoutes(app, benchmarks);
         app.exception(Reviews.NotServed.class, (error, ctx) -> error(ctx, 404, error.getMessage()));
