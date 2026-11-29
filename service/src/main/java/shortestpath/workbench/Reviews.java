@@ -24,9 +24,13 @@ import org.slf4j.LoggerFactory;
 public final class Reviews {
     static final String[] REVIEWED_DIRS = {"src/main/resources/transports", "src/main/resources/destinations"};
 
-    /** What a review page shows. {@code base} and {@code head} are the range asked for. */
+    /**
+     * What a review page shows. {@code base} and {@code head} are the range asked for. A transport
+     * review has {@code units}; a Quest Helper review ({@code kind} {@code quests}) has {@code quests}.
+     */
     public static final class Review {
         public final String apiVersion = "workbench-review-v1";
+        public final String kind;
         public final String repository;
         public final Integer pull;
         public final String base, head, mergeBase;
@@ -34,9 +38,11 @@ public final class Reviews {
         public final String headSubject;
         public final Map<String, Integer> counts;
         public final List<TransportDiff.Unit> units;
+        public final List<QuestHelperReview.QuestChange> quests;
 
         Review(String repository, Integer pull, String base, String head, String mergeBase, String headSubject,
                 List<TransportDiff.Unit> units) {
+            this.kind = "transports";
             this.repository = repository;
             this.pull = pull;
             this.base = base;
@@ -45,6 +51,30 @@ public final class Reviews {
             this.headSubject = headSubject;
             this.counts = TransportDiff.counts(units);
             this.units = units;
+            this.quests = List.of();
+        }
+
+        Review(String repository, Integer pull, String base, String head, String mergeBase, String headSubject,
+                List<QuestHelperReview.QuestChange> quests, boolean questHelper) {
+            this.kind = "quests";
+            this.repository = repository;
+            this.pull = pull;
+            this.base = base;
+            this.head = head;
+            this.mergeBase = mergeBase;
+            this.headSubject = headSubject;
+            this.units = List.of();
+            this.quests = quests;
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (QuestHelperReview.QuestChange quest : quests) {
+                quest.counts.forEach((key, value) -> counts.merge(key, value, Integer::sum));
+            }
+            this.counts = counts;
+        }
+
+        /** How many things it reviews: transport units, or quests. */
+        int size() {
+            return units.size() + quests.size();
         }
     }
 
@@ -77,7 +107,7 @@ public final class Reviews {
             this.base = review.base;
             this.head = review.head;
             this.counts = review.counts;
-            this.units = review.units.size();
+            this.units = review.size();
         }
     }
 
@@ -165,7 +195,7 @@ public final class Reviews {
             }
             try {
                 Review review = pull(source.repository(), pull.number, base, pull.head);
-                if (!review.units.isEmpty()) {
+                if (review.size() > 0) {
                     pulls.add(new PullSummary(pull, review));
                 }
             } catch (RuntimeException e) {
@@ -252,6 +282,10 @@ public final class Reviews {
 
     private static Review build(GitSource source, Integer pull, String base, String head) {
         String mergeBase = source.mergeBase(base, head);
+        if (QuestHelperReview.isQuestHelper(source.repository())) {
+            return new Review(source.repository(), pull, base, head, mergeBase, source.subject(head),
+                QuestHelperReview.changes(source, mergeBase, head), true);
+        }
         List<TransportDiff.FileVersions> files = new ArrayList<>();
         for (String[] change : source.changed(mergeBase, head, REVIEWED_DIRS)) {
             String status = change[0], path = change[1];
@@ -263,6 +297,52 @@ public final class Reviews {
                 status.startsWith("D") ? null : source.read(head, path)));
         }
         return new Review(source.repository(), pull, base, head, mergeBase, source.subject(head), TransportDiff.units(files));
+    }
+
+    private final Cache<String, QuestHelperReview.QuestList> questLists = Caffeine.newBuilder().maximumSize(64).build();
+    private final Cache<String, QuestHelperReview.QuestPoints> questPoints = Caffeine.newBuilder().maximumSize(512).build();
+
+    /** The quests at a commit, or at the default branch's tip when {@code commit} is null. */
+    public QuestHelperReview.QuestList quests(String repository, String commit) {
+        GitSource source = questSource(repository);
+        String sha = commit == null ? tip(source) : resolve(source, commit);
+        return questLists.get(source.repository() + " " + sha,
+            key -> new QuestHelperReview.QuestList(source.repository(), sha, QuestHelperReview.quests(source, sha)));
+    }
+
+    /** One quest's step locations at a commit, or at the default branch's tip when {@code commit} is null. */
+    public QuestHelperReview.QuestPoints quest(String repository, String name, String commit) {
+        GitSource source = questSource(repository);
+        String sha = commit == null ? tip(source) : resolve(source, commit);
+        return questPoints.get(source.repository() + " " + sha + " " + name.toUpperCase(java.util.Locale.ROOT), key -> {
+            QuestHelperReview.Quest quest = QuestHelperReview.find(quests(source.repository(), sha).quests, name);
+            if (quest == null) {
+                throw new NotFound("no quest " + name + " in " + source.repository() + " at " + sha);
+            }
+            QuestHelperReview.QuestPoints points = QuestHelperReview.points(source, sha, quest);
+            if (points == null) {
+                throw new NotFound(quest.path + " is not in " + source.repository() + " at " + sha);
+            }
+            return points;
+        });
+    }
+
+    private GitSource questSource(String repository) {
+        GitSource source = source(repository);
+        if (!QuestHelperReview.isQuestHelper(source.repository())) {
+            throw new NotServed(repository + " (not Quest Helper)");
+        }
+        return source;
+    }
+
+    /** The default branch's tip, fetched (cached a minute, as pull request heads are). */
+    private String tip(GitSource source) {
+        return heads.get(source.repository() + " tip", key -> {
+            String branch = source.defaultBranch();
+            String sha = source.remoteHead("refs/heads/" + branch);
+            source.fetch(sha, "refs/heads/" + branch);
+            return new Heads(sha, sha);
+        }).head;
     }
 
     private static String pullRef(int pull) {

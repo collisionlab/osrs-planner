@@ -42,7 +42,7 @@ public final class Workbench {
      */
     public static Reviews fromEnvironment() {
         Map<String, String> env = System.getenv();
-        List<String> repositories = List.of(env.getOrDefault("WORKBENCH_REPOS", "Skretzo/shortest-path").split(","));
+        List<String> repositories = List.of(env.getOrDefault("WORKBENCH_REPOS", "Skretzo/shortest-path,Zoinkwiz/quest-helper").split(","));
         Path cache = Path.of(env.getOrDefault("WORKBENCH_CACHE", System.getProperty("java.io.tmpdir") + "/workbench"));
         return new Reviews(repositories, cache, "https://github.com/", "https://api.github.com/", env.get("GITHUB_TOKEN"));
     }
@@ -222,6 +222,21 @@ public final class Workbench {
         // For "a newer push exists".
         app.get(github + "/pull/{number}/heads", ctx ->
             ctx.header("Cache-Control", "public, max-age=60").json(reviews.heads(repository(ctx, reviews), number(ctx))));
+        // Quest Helper: its quests, and one quest's step locations, at a commit (default: the default branch's tip).
+        app.get(github + "/quests", ctx -> {
+            String commit = ctx.queryParam("commit");
+            ctx.header("Cache-Control", commit == null ? "public, max-age=60" : IMMUTABLE)
+                .json(reviews.quests(repository(ctx, reviews), commit));
+        });
+        app.get(github + "/quests/{quest}", ctx -> {
+            String quest = ctx.pathParam("quest");
+            if (!quest.matches("^[A-Za-z0-9_]{1,80}$")) {
+                throw new IllegalArgumentException("not a quest name: " + quest);
+            }
+            String commit = ctx.queryParam("commit");
+            ctx.header("Cache-Control", commit == null ? "public, max-age=60" : IMMUTABLE)
+                .json(reviews.quest(repository(ctx, reviews), quest, commit));
+        });
         app.get(github + "/compare/<range>", ctx -> {
             String[] ends = ctx.pathParam("range").split("\\.\\.\\.", -1);
             if (ends.length != 2) {
@@ -244,6 +259,10 @@ public final class Workbench {
             return "pulls";
         } else if (path.contains("/compare/")) {
             return "compare";
+        } else if (path.endsWith("/quests")) {
+            return "quests";
+        } else if (path.endsWith("/quests/{quest}")) {
+            return "quest";
         } else if (path.endsWith("/names")) {
             return "names";
         } else if (path.endsWith("/views")) {

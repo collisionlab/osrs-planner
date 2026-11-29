@@ -8,6 +8,7 @@ import { CandidatesPage } from "./CandidatesPage";
 import { BenchmarksPage } from "./BenchmarksPage";
 import { InsetInvestigation } from "./investigation/InsetInvestigation";
 import { UndergroundPage } from "./UndergroundPage";
+import { QuestsPage } from "./QuestsPage";
 import { recordView, viewOf } from "./views";
 import "./workbench.css";
 
@@ -40,6 +41,8 @@ export function WorkbenchRoutes() {
     <Route path="/github/:owner/:repo/pull/:number/files" element={<ReviewPage />} />
     <Route path="/github/:owner/:repo/pull/:number/files/:range" element={<ReviewPage />} />
     <Route path="/github/:owner/:repo/compare/*" element={<ReviewPage />} />
+    <Route path="/github/:owner/:repo/quests" element={<QuestsPage />} />
+    <Route path="/github/:owner/:repo/quests/:quest" element={<QuestsPage />} />
     <Route path="*" element={<WorkbenchHome missing />} />
   </Routes>;
 }
@@ -70,6 +73,7 @@ function WorkbenchHome({ missing }: { missing?: boolean }) {
         <Link to="/benchmarks"><b>Benchmarks</b><span>Every benchmark case in shortest-path-tooling: where they start and end, and each one run on the engine.</span></Link>
         <Link to="/underground"><b>Underground areas</b><span>Each underground world map in turn, with the walking areas in it that nothing reaches.</span></Link>
         <Link to="/insets"><b>Inset investigation</b><span>Areas off the main map: their entrances, connections and names.</span></Link>
+        <Link to="/github/Zoinkwiz/quest-helper/quests"><b>Quest Helper quests</b><span>Any quest's step locations on the map, read from Quest Helper's source; its pull requests show which steps they move.</span></Link>
         <a href="#review"><b>Pull request review</b><span>A pull request's transport changes on the map.</span></a>
       </nav>
       <section id="review" aria-label="Pull request review">
@@ -80,6 +84,7 @@ function WorkbenchHome({ missing }: { missing?: boolean }) {
           <button type="submit">Review</button>
         </form>
         <OpenPullList />
+        <OpenPullList owner="Zoinkwiz" repo="quest-helper" heading="Open Quest Helper pull requests that move step locations" />
       </section>
     </main>
   </div>;

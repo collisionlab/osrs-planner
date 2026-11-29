@@ -110,6 +110,17 @@ final class GitSource {
         return changes;
     }
 
+    /** The files under a directory at a commit, recursively. */
+    synchronized List<String> list(String sha, String dir) {
+        List<String> files = new ArrayList<>();
+        for (String line : git("ls-tree", "-r", "--name-only", sha, "--", dir).split("\n")) {
+            if (!line.isEmpty()) {
+                files.add(line);
+            }
+        }
+        return files;
+    }
+
     /** A file's contents at a commit, or {@code null} if it doesn't exist there. */
     synchronized String read(String sha, String path) {
         if (git("ls-tree", "--name-only", sha, "--", path).isBlank()) {

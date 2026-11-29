@@ -1,4 +1,5 @@
 import type { WorldPoint } from "../../domain/contracts";
+import type { QuestChange } from "./quests";
 
 /**
  * Transport reviews from the planner service (`shortestpath.workbench`), which reads the pull request
@@ -43,6 +44,8 @@ export interface ReviewUnit {
 }
 
 export interface Review {
+  /** A transport review has `units`; a Quest Helper review (`quests`) has `quests`. */
+  kind: "transports" | "quests";
   repository: string;
   pull: number | null;
   /** The range compared: a tip of the base branch (or any base commit) and the head. */
@@ -53,6 +56,7 @@ export interface Review {
   headSubject: string;
   counts: Record<ChangeKind, number>;
   units: ReviewUnit[];
+  quests: QuestChange[];
 }
 
 export const row = (change: RowChange) => (change.head || change.base)!;
