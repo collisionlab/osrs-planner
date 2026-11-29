@@ -8,6 +8,8 @@ import { diffLineUrl, githubUrl, loadHeads, loadReview, parseSource, row, source
   type Review, type ReviewUnit, type RowChange } from "./api";
 import type { WorldPoint } from "../../domain/contracts";
 import { OpenPullPicker } from "./OpenPulls";
+import { QuestPointsView } from "./QuestPoints";
+import { changedFirst, questsPath, type QuestChange } from "./quests";
 import { loadCollisionManifest, type CollisionManifest } from "./provenance";
 import { changeOfKey, unitOverlay } from "./review";
 import { Named, useGameNames } from "./gameNames";
@@ -90,6 +92,51 @@ function RowTable({ review, unit, selected, onSelect, onShow }: { review: Review
   </table>;
 }
 
+function QuestCounts({ quest }: { quest: QuestChange }) {
+  const { added, removed, changed } = quest.counts;
+  return <span className="wb-counts">
+    {added > 0 && <span className="added">+{added}</span>}
+    {removed > 0 && <span className="removed">−{removed}</span>}
+    {changed > 0 && <span className="changed">~{changed}</span>}
+  </span>;
+}
+
+/**
+ * A Quest Helper review: the quests whose step locations the diff changes, and each quest's points
+ * with how they changed (moved points show where they were). `j`/`k` move between quests.
+ */
+function QuestReviewBody({ review }: { review: Review }) {
+  const [index, setIndex] = useState(0);
+  const quests = review.quests;
+  const quest = quests[Math.min(index, quests.length - 1)];
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.metaKey || event.ctrlKey) return;
+      if (event.key === "j") setIndex(i => Math.min(quests.length - 1, i + 1));
+      else if (event.key === "k") setIndex(i => Math.max(0, i - 1));
+    };
+    addEventListener("keydown", onKey); return () => removeEventListener("keydown", onKey);
+  }, [quests]);
+  const [owner, repo] = review.repository.split("/");
+  const points = useMemo(() => quest ? changedFirst(quest.points) : [], [quest]);
+  if (!quest) return <p className="wb-message">This diff moves, adds or removes no quest step locations.</p>;
+  return <div className="wb-body">
+    <nav className="wb-units" aria-label="Quests">
+      <ol>{quests.map((other, i) => <li key={other.quest.name}>
+        <button type="button" aria-current={other === quest} onClick={() => setIndex(i)}>
+          <span className="wb-unit-title">{other.quest.name}</span>
+          <span className="wb-unit-meta"><span>{other.status === "changed" ? other.quest.helper : `${other.quest.helper} (${other.status})`}</span>
+            <QuestCounts quest={other} /></span>
+        </button>
+      </li>)}</ol>
+    </nav>
+    <QuestPointsView repository={review.repository} changes={points} showStatus
+      commitOf={change => change.status === "removed" ? review.mergeBase : review.head}
+      heading={<>{quest.quest.name} <small>{quest.points.length} step locations ·{" "}
+        <Link to={questsPath(owner, repo, quest.quest.name, quest.status === "removed" ? review.mergeBase : review.head)}>the whole quest at this commit</Link></small></>} />
+  </div>;
+}
+
 /** The layers a review opens with: the pull request's rows over the release's collision. */
 const REVIEW_LAYERS = ["collision"];
 
@@ -154,10 +201,11 @@ export function ReviewPage() {
   return <div className="wb-page">
     <header className="wb-header">
       <span className="wb-brand">Workbench</span>
-      <Link className="wb-tool" to="/">Transport review</Link>
+      <Link className="wb-tool" to="/">{review?.kind === "quests" ? "Quest review" : "Transport review"}</Link>
       {source && <OpenPullPicker owner={source.owner} repo={source.repo} current={source.kind === "pull" ? source.number : undefined} />}
       {source && <a className="wb-source" href={review ? githubUrl(review) : undefined} target="_blank" rel="noreferrer">{sourceLabel(source)}</a>}
       {review?.headSubject && <span className="wb-title">{review.headSubject}</span>}
+      {counts && review?.kind === "quests" && review.quests.length > 0 && <span className="wb-summary">{review.quests.length} quest{review.quests.length === 1 ? "" : "s"} · <span className="added">+{counts.added}</span> <span className="removed">−{counts.removed}</span> <span className="changed">~{counts.changed}</span> step locations</span>}
       {counts && units.length > 0 && <span className="wb-summary">{units.length} changes · <span className="added">+{counts.added}</span> <span className="removed">−{counts.removed}</span> <span className="changed">~{counts.changed}</span> rows</span>}
       <span className="wb-keys"><kbd>j</kbd>/<kbd>k</kbd> next/previous</span>
     </header>
@@ -165,6 +213,7 @@ export function ReviewPage() {
       This is an older push of the pull request. <Link to={sourcePath({ ...source, range: undefined })}>Open the latest push</Link>
     </p>}
     {error ? <p className="wb-message" role="alert">{error}</p> : !review ? <p className="wb-message" role="status">Loading the review…</p>
+      : review.kind === "quests" ? <QuestReviewBody review={review} />
       : !units.length ? <p className="wb-message">This diff changes no transport or destination rows.</p> : <div className="wb-body">
       <nav className="wb-units" aria-label="Changes">
         <ol>{units.map((other, i) => <li key={other.id}>

@@ -27,13 +27,14 @@ function ago(iso: string) {
   return minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`;
 }
 
-/** The home page's list: each open pull request that changes transports, linked to its review. */
-export function OpenPullList() {
-  const { list, error } = useOpenPulls(LISTED.owner, LISTED.repo);
+/** The home page's list: each open pull request that changes transports (or quest locations), linked to its review. */
+export function OpenPullList({ owner = LISTED.owner, repo = LISTED.repo, heading = "Open pull requests that change transports" }:
+  { owner?: string; repo?: string; heading?: string }) {
+  const { list, error } = useOpenPulls(owner, repo);
   const [all, setAll] = useState(false);
   const shown = all ? list?.pulls : list?.pulls.slice(0, SHOWN);
   return <section className="wb-open" aria-label="Open pull requests">
-    <h3>Open pull requests that change transports</h3>
+    <h3>{heading}</h3>
     {error ? <p className="wb-hint">The list is unavailable: {error}</p>
       : !list ? <p className="wb-hint" role="status">Loading the list…</p>
       : !list.refreshedAt ? <p className="wb-hint" role="status">The service is reading the pull requests; try again in a minute.</p>

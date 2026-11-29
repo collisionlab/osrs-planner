@@ -149,6 +149,16 @@ part of a type each) come with the view as stations and a hub at the middle of t
 stations; each station in view is joined to its hub rather than to every other station. A station's
 several tiles are one station, named by what the transports arriving there call it.
 
+The **Quest Helper quests** page (`/github/Zoinkwiz/quest-helper/quests[/<QUEST>]`) shows any quest's
+step locations, and a Quest Helper pull request's review shows the points it adds, removes or moves
+(by step name; a moved point with an arrow from where it was). The service reads them from the
+helpers' Java source with JavaParser, not by building Quest Helper (`QuestHelperSource`): every step
+built with a `WorldPoint` (a literal, or a field or variable holding one), `setWorldPoint` calls, and
+helper methods given a point or three literal coordinates. A quest is its helper file plus the
+non-helper files of its package (its sections); the quest list is `QuestHelperQuest`. Against a full
+dump of the built helpers this finds 96.7% of step tiles; points computed at run time are not shown.
+`GET /api/workbench/v1/github/<owner>/quest-helper/quests[/<QUEST>][?commit=<sha>]`.
+
 The explorer's banks layer reads the plugin's `destinations/game_features/bank.tsv` through
 `GET /api/workbench/v1/banks` (all at once): tiles of one name close together are one bank, with
 what any of them needs. Bank tiles are drawn like transport tiles, outlined where a bank needs a
