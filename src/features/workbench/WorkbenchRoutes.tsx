@@ -84,7 +84,8 @@ function WorkbenchHome({ missing }: { missing?: boolean }) {
           <button type="submit">Review</button>
         </form>
         <OpenPullList />
-        <OpenPullList owner="Zoinkwiz" repo="quest-helper" heading="Open Quest Helper pull requests that move step locations" />
+        <OpenPullList owner="Zoinkwiz" repo="quest-helper" heading="Open Quest Helper pull requests that move step locations"
+          label="Quest Helper pull requests" />
       </section>
     </main>
   </div>;

@@ -28,12 +28,12 @@ function ago(iso: string) {
 }
 
 /** The home page's list: each open pull request that changes transports (or quest locations), linked to its review. */
-export function OpenPullList({ owner = LISTED.owner, repo = LISTED.repo, heading = "Open pull requests that change transports" }:
-  { owner?: string; repo?: string; heading?: string }) {
+export function OpenPullList({ owner = LISTED.owner, repo = LISTED.repo, heading = "Open pull requests that change transports",
+  label = "Open pull requests" }: { owner?: string; repo?: string; heading?: string; label?: string }) {
   const { list, error } = useOpenPulls(owner, repo);
   const [all, setAll] = useState(false);
   const shown = all ? list?.pulls : list?.pulls.slice(0, SHOWN);
-  return <section className="wb-open" aria-label="Open pull requests">
+  return <section className="wb-open" aria-label={label}>
     <h3>{heading}</h3>
     {error ? <p className="wb-hint">The list is unavailable: {error}</p>
       : !list ? <p className="wb-hint" role="status">Loading the list…</p>
