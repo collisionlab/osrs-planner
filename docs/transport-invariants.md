@@ -35,6 +35,12 @@ movement into or out of the tile.
   lands on it from a walkable origin or a teleport, or from another blocked origin that
   passes (chopping through jungle, stepping stones). Fairy rings are not checked yet;
   their rows still start chains.
+- **Dead end** (`DeadEndViolations`): a transport from open ground or a teleport that lands on a
+  blocked tile must lead on, by transports alone, to a walkable tile away from where it
+  started: another plane, or more than 2 tiles away. This catches up/down pairs on an object's
+  own tile, which pass the destination and entry rules for each other but only get anywhere
+  by walking off the blocked tile. Landings where no transport starts are destination
+  findings instead, and chains are judged from their open start.
 - **Location** (`LocationViolations`): a route can end at every bank, altar, anvil and
   apothecary in the plugin's `destinations/` files. The target is snapped as the plugin
   snaps one (tooling's `TargetReachability`, applying the A* backend's

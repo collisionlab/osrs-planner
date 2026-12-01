@@ -4,10 +4,10 @@ import { geometryOverlay } from "./review";
 import type { FeatureOverlay } from "../../map/insets/features";
 import type { WorldPoint } from "../../domain/contracts";
 
-export const invariants = ["destination", "entry", "location", "clue", "forestry", "star"] as const;
+export const invariants = ["destination", "entry", "deadEnd", "location", "clue", "forestry", "star"] as const;
 export type Invariant = typeof invariants[number];
 export const invariantNames: Record<Invariant, string> = {
-  destination: "Destination", entry: "Entry", location: "Location", clue: "Clue step", forestry: "Forestry call", star: "Shooting star",
+  destination: "Destination", entry: "Entry", deadEnd: "Dead end", location: "Location", clue: "Clue step", forestry: "Forestry call", star: "Shooting star",
 };
 
 /**
@@ -50,7 +50,7 @@ export function findingOverlay(f: Finding): FeatureOverlay {
     return { features, anchors: features, selected: f.id };
   }
   const overlay = geometryOverlay([{ key: f.id, original: f.row, suggested: null }], f.id);
-  const role = f.invariant === "destination" ? "destination" : "origin";
+  const role = f.invariant === "entry" ? "origin" : "destination";
   for (const feature of overlay.features) if (feature.kind === "point" && feature.role === role) {
     feature.tone = "suspect";
     feature.title = `${f.failure} · ${pointText(feature.point)}`;
