@@ -115,6 +115,7 @@ public final class TransportInvariants {
         Findings findings = new Findings();
         DestinationViolations.collect(transports, walkable, findings);
         EntryViolations.collect(transports, walkable, findings);
+        DeadEndViolations.collect(transports, walkable, findings);
         LocationViolations.collect(locationRows(), LocationViolations.Components.bundled(), findings);
         for (SiteViolations.SiteList list : SiteViolations.SiteList.values()) {
             SiteViolations.collect(list, SiteViolations.bundledRows(list), LocationViolations.Components.bundled(), findings);
@@ -122,6 +123,7 @@ public final class TransportInvariants {
         Map<String, Object> rules = new LinkedHashMap<>();
         rules.put("destination", DestinationViolations.RULE);
         rules.put("entry", EntryViolations.RULE);
+        rules.put("deadEnd", DeadEndViolations.RULE);
         rules.put("location", LocationViolations.RULE);
         for (SiteViolations.SiteList list : SiteViolations.SiteList.values()) rules.put(list.invariant, list.rule());
         Map<String, Object> result = new LinkedHashMap<>();

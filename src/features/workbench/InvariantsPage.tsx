@@ -157,7 +157,7 @@ function FindingDetail({ finding: f, report, show }: { finding: Finding; report:
       <button type="button" className={`wb-tile ${point && pointText(point) === pointText(f.focus) ? "suspect" : ""}`} disabled={!point}
         onClick={() => point && show(point)}>{pointText(point)}</button></td></tr>)}</tbody></table>
     {f.site && <p className="wb-note">Tile from {f.site.source}.</p>}
-    {(f.invariant === "destination" || f.invariant === "entry") && <details><summary>Transport fields</summary><table className="wb-rows"><tbody>
+    {(f.invariant === "destination" || f.invariant === "entry" || f.invariant === "deadEnd") && <details><summary>Transport fields</summary><table className="wb-rows"><tbody>
       {Object.entries(f.row.fields).map(([name, value]) => <tr key={name}><th>{name}</th><td>{value || "—"}</td></tr>)}
     </tbody></table></details>}
     <details><summary>Exact row</summary><pre className="wb-draft-text">{f.raw}</pre></details>

@@ -2,6 +2,7 @@
  "rules": {
   "destination": "A transport lands on a walkable tile or on the exact origin of another transport.",
   "entry": "A transport starts on a walkable tile, or on a blocked tile that a chain of transports reaches from open ground or a teleport. Fairy rings are not checked yet.",
+  "deadEnd": "A transport that lands on a blocked tile leads on, by transports alone, to a walkable tile away from where it started: another plane, or more than 2 tiles away.",
   "location": "A location (bank, altar, anvil, apothecary) is a walkable tile in a walking area that a chain of transports reaches from Lumbridge, ignoring requirements.",
   "clue": "A route can end at every clue step's tile."
  },
