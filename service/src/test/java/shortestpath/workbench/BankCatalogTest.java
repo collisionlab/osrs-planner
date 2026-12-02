@@ -38,6 +38,6 @@ class BankCatalogTest {
         List<BankCatalog.Bank> banks = BankCatalog.load().banks();
         assertTrue(banks.size() > 100, banks.size() + " banks");
         assertEquals(banks.size(), banks.stream().map(bank -> bank.id).distinct().count());
-        assertEquals(2, banks.stream().filter(bank -> bank.name.equals("Varrock") && bank.tiles.get(0).plane == 0).count());
+        assertEquals(2, banks.stream().filter(bank -> bank.name.startsWith("Varrock") && bank.tiles.get(0).plane == 0).count());
     }
 }
