@@ -1,14 +1,15 @@
-export type RouteLineKind = "walk" | "transport" | "teleport";
+export type RouteLineKind = "walk" | "transport" | "teleport" | "sail";
 
 /** Production appearance shared by the Leaflet and OpenLayers maps. */
 export function routeLineAppearance(kind: RouteLineKind, selected = false) {
   return {
-    color: kind === "walk" ? selected ? "#fff2b0" : "#ffae47" : kind === "teleport" ? "#d7a6ff" : "#77e2d4",
-    weight: kind === "walk" ? selected ? 7 : 4 : selected ? 6 : 3,
+    // Sailing in blue, as the plugin draws it, along the boat's tiles like a walk
+    color: kind === "walk" ? selected ? "#fff2b0" : "#ffae47" : kind === "teleport" ? "#d7a6ff" : kind === "sail" ? selected ? "#a8d8ff" : "#4aa3ff" : "#77e2d4",
+    weight: kind === "walk" || kind === "sail" ? selected ? 7 : 4 : selected ? 6 : 3,
     opacity: 1,
     lineCap: "square" as const,
     lineJoin: "miter" as const,
-    dashArray: kind === "walk" ? undefined : "6 8",
+    dashArray: kind === "walk" || kind === "sail" ? undefined : "6 8",
   };
 }
 

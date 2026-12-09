@@ -10,6 +10,7 @@ export type {
   Preset,
   RoutePlan,
   RouteRequest,
+  SailSegment,
   Setting,
   Settings,
   TravelSegment,

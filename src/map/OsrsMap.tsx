@@ -37,7 +37,8 @@ export function fromLatLng(map: LeafletMap, latlng: LatLng, plane: number): Worl
 }
 
 export function segmentPoints(segment: RoutePlan["segments"][number]): WorldPoint[] {
-  if (segment.kind === "walk") return segment.path;
+  // A stretch aboard is drawn along the boat's tiles, as the plugin draws it
+  if (segment.kind === "walk" || segment.kind === "sail") return segment.path;
   if (segment.kind === "bank") return [segment.location];
   return [segment.from, segment.to];
 }

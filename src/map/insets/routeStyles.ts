@@ -14,7 +14,7 @@ import type { FeatureTone } from "./features";
 const ink = "#141914";
 const lines = new Map<string, Style>();
 const dots = new Map<string, Style>();
-for (const kind of ["walk", "transport", "teleport"] as const) for (const selected of [false, true]) {
+for (const kind of ["walk", "transport", "teleport", "sail"] as const) for (const selected of [false, true]) {
   const look = routeLineAppearance(kind, selected);
   const key = `${kind}/${selected}`;
   lines.set(key, new Style({ stroke: new Stroke({ color: look.color, width: look.weight,
@@ -213,7 +213,7 @@ export function featureStyle(feature: FeatureLike, selected: string | undefined,
 
 export function routeFeatureStyle(feature: FeatureLike, selectedSegment?: number, resolution = 1): Style | Style[] {
   const role = String(feature.get("role"));
-  if (role === "start" || role === "destination" || role === "bank" || role === "landing") return endpointHit(resolution);
+  if (role === "start" || role === "destination" || role === "bank" || role === "landing" || role === "board" || role === "dock") return endpointHit(resolution);
   const selected = selectedSegment !== undefined && feature.get("segmentIndex") === selectedSegment;
   const key = `${role as RouteLineKind}/${selected}`;
   return (feature.getGeometry()?.getType() === "Point" ? dots : lines).get(key)!;
@@ -224,11 +224,11 @@ export function routeFeatureStyle(feature: FeatureLike, selectedSegment?: number
  * tile (sized by the map's `--endpoint-px`) with an A/B tag beside it; `snap` moves the marker to
  * the tile under a dragged point.
  */
-export function routeMarkerOverlay(feature: Feature<Point>, kind: keyof typeof routeMarkers | "landing", title: string,
+export function routeMarkerOverlay(feature: Feature<Point>, kind: keyof typeof routeMarkers | "landing" | "board" | "dock", title: string,
   snap: (coordinate: Coordinate) => Coordinate = coordinate => coordinate) {
-  // Teleport landings and bank stops are marked like endpoints, in their own colour.
+  // Teleport landings, bank stops and where a boat is boarded and left are marked like endpoints, in their own colour.
   const label = document.createElement("span");
-  label.textContent = kind === "landing" ? "T" : kind === "bank" ? "$" : routeMarkers[kind].label;
+  label.textContent = kind === "landing" ? "T" : kind === "bank" ? "$" : kind === "board" ? "⚓" : kind === "dock" ? "⚓" : routeMarkers[kind].label;
   label.className = "inset-endpoint-tag";
   const element = document.createElement("div");
   element.title = title;
