@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.IntFunction;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.AStarPathfinder;
+import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.astar.RoutingStatic;
@@ -183,7 +184,7 @@ public final class Benchmarks {
             phases.put("forwardSearch", millis(search.getForwardSearchNanos()));
             phases.put("walk", millis(search.getWalkNanos()));
             body.put("phasesMs", phases);
-            body.put("statesPopped", search.getAStarStats() == null ? null : search.getAStarStats().statesPopped());
+            body.put("statesPopped", search.getAStarStats() == null ? null : search.getAStarStats().get(AStarForwardSearch.Counter.STATES_POPPED));
         }
         List<int[]> path = new ArrayList<>();
         List<Map<String, Object>> transports = new ArrayList<>();

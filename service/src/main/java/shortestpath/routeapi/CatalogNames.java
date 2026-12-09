@@ -105,7 +105,6 @@ final class CatalogNames {
         names.put(Unlock.CANOE_AXE_STORED, "Axe stored at a canoe station");
         names.put(Unlock.XERICS_HONOUR, "Xeric's Honour");
         names.put(Unlock.DRAGONTOOTH_PASSAGE, "Dragontooth Island free passage");
-        names.put(Unlock.MOR_UL_REK_INNER_CITY, "Mor Ul Rek inner city");
         return names;
     }
 }

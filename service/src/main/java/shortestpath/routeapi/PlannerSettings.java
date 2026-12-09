@@ -52,9 +52,12 @@ public final class PlannerSettings {
         ADVANCED
     }
 
-    private static final Set<String> EVERYDAY = Set.of("avoidWilderness", "includeBankPath", "useTeleportationItems");
+    private static final Set<String> EVERYDAY = Set.of("avoidWilderness", "includeBankPath", "preferredBank",
+        "useTeleportationItems");
     private static final Set<String> ADVANCED = Set.of("currencyThreshold",
         "unreachableTargetDistance", "calculationCutoff", "aStarHeuristicWeight", "collisionAwareBlockedTargets");
+    /** Transport switches whose key does not start with {@code use}. */
+    private static final Set<String> TRANSPORT = Set.of("teleportationItemsEnabled");
     /** Plugin settings that are account facts, edited as unlocks. */
     static final Set<String> ACCOUNT = Arrays.stream(Unlock.values()).filter(unlock -> unlock.kind == Unlock.Kind.SETTING)
         .map(unlock -> unlock.setting).collect(Collectors.toUnmodifiableSet());
@@ -70,7 +73,7 @@ public final class PlannerSettings {
         if (key.startsWith("cost") && type == int.class) {
             return Group.THRESHOLD;
         }
-        if (key.startsWith("use") && type == boolean.class) {
+        if (TRANSPORT.contains(key) || key.startsWith("use") && type == boolean.class) {
             return Group.TRANSPORT;
         }
         throw new IllegalStateException("plugin setting " + key + " has no planner group; place it in PlannerSettings "
