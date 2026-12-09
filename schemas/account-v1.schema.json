@@ -34,7 +34,8 @@
     "equipment": { "$ref": "#/$defs/items" },
     "bank": { "$ref": "#/$defs/items" },
     "house": { "$ref": "#/$defs/house" },
-    "plantedSpiritTrees": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+    "plantedSpiritTrees": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "boats": { "$ref": "#/$defs/boats" }
   },
   "$defs": {
     "items": {
@@ -42,6 +43,41 @@
       "type": "object",
       "propertyNames": { "pattern": "^[0-9]+$" },
       "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+    },
+    "boats": {
+      "description": "The player's own boats, declared rather than derived from the Sailing level; absent means none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owned", "fitted"],
+      "properties": {
+        "owned": {
+          "description": "The boats owned, the one aboard included; each other is taken to be at whichever mooring a route boards at.",
+          "type": "array", "uniqueItems": true, "items": { "enum": ["RAFT", "SKIFF", "SLOOP"] }
+        },
+        "fitted": {
+          "description": "The parts for the restricted sea areas: none, the best the account's levels can build, or every part.",
+          "enum": ["NONE", "BEST_FOR_LEVELS", "ALL"]
+        },
+        "hull": {
+          "description": "The hull, which sets the boats' base speed; absent means the estimated 2 tiles a tick.",
+          "enum": ["WOODEN", "OAK", "TEAK", "MAHOGANY", "CAMPHOR", "IRONWOOD", "ROSEWOOD"]
+        },
+        "aboard": {
+          "description": "The boat the player is at the helm of, and where it is at sea; absent means on foot.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "at"],
+          "properties": {
+            "kind": { "enum": ["RAFT", "SKIFF", "SLOOP"] },
+            "at": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["x", "y", "plane"],
+              "properties": { "x": { "type": "integer" }, "y": { "type": "integer" }, "plane": { "type": "integer", "minimum": 0, "maximum": 3 } }
+            }
+          }
+        }
+      }
     },
     "house": {
       "type": "object",

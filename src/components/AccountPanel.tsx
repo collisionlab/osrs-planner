@@ -10,7 +10,7 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { findItems, lookupItems } from "../api/items";
 import { validateAccount } from "../domain/accountValidation";
 import { orderSkills, totalLevel, type PlannerAccount } from "../domain/accounts";
-import type { Account, Catalog, House, Option } from "../domain/contracts";
+import type { Account, Boats, Catalog, House, Option } from "../domain/contracts";
 
 const itemFields = ["inventory", "equipment", "runePouch", "bank"] as const;
 const itemTitles = { inventory: "Inventory", equipment: "Equipment", runePouch: "Rune pouch", bank: "Bank" };
@@ -25,7 +25,7 @@ const defaultHouse: House = {
 };
 type ItemField = typeof itemFields[number];
 type Items = Record<ItemField, Record<string, number>>;
-type SectionId = "levels" | "items" | "diaries" | "unlocks" | "house" | "state" | "quests";
+type SectionId = "levels" | "items" | "diaries" | "unlocks" | "house" | "boats" | "state" | "quests";
 const skillIcons: Record<string, string> = toDataUrl({
   AGILITY: agilityIcon, ATTACK: attackIcon, CONSTRUCTION: constructionIcon, COOKING: cookingIcon,
   CRAFTING: craftingIcon, DEFENCE: defenceIcon, FARMING: farmingIcon, FIREMAKING: firemakingIcon,
@@ -43,7 +43,7 @@ function stackLabel(quantity: number): { text: string; className?: string } {
 const numberFormatter = new Intl.NumberFormat("en");
 
 /** The editor's form: the account's fields plus the choices that decide optional ones. */
-interface AccountForm extends Omit<Account, "inventory" | "runePouch" | "equipment" | "bank" | "house" | "minigameTeleportUsedAt"> {
+interface AccountForm extends Omit<Account, "inventory" | "runePouch" | "equipment" | "bank" | "house" | "minigameTeleportUsedAt" | "boats"> {
   hasHouse: boolean;
   house: House;
   allPortals: boolean;
@@ -51,7 +51,15 @@ interface AccountForm extends Omit<Account, "inventory" | "runePouch" | "equipme
   minigameTeleportUsedAt: number;
   /** The one respawn unlock, or "" for Lumbridge; kept out of `unlocks`, whose checkboxes would drop it. */
   respawn: string;
+  /** The boats, with "" for no hull (the estimated speed); the boat aboard, if any, is kept as it was. */
+  boats: { owned: Boats["owned"]; fitted: Boats["fitted"]; hull: NonNullable<Boats["hull"]> | ""; aboard?: Boats["aboard"] };
 }
+
+const BOAT_KINDS: [NonNullable<Boats["owned"]>[number], string][] = [["RAFT", "Raft"], ["SKIFF", "Skiff"], ["SLOOP", "Sloop"]];
+const BOAT_PARTS: [Boats["fitted"], string][] = [["NONE", "None"], ["BEST_FOR_LEVELS", "Best for levels"], ["ALL", "Every part"]];
+/** The hulls, with the Sailing level each needs and the speed it gives in tiles a tick. */
+const HULLS: [NonNullable<Boats["hull"]>, string][] = [["WOODEN", "Wooden (1, 1.5)"], ["OAK", "Oak (20, 1.5)"], ["TEAK", "Teak (31, 2)"],
+  ["MAHOGANY", "Mahogany (48, 2)"], ["CAMPHOR", "Camphor (67, 2.5)"], ["IRONWOOD", "Ironwood (81, 2.5)"], ["ROSEWOOD", "Rosewood (93, 3)"]];
 
 /** A yes/no fact as a named row with a switch, as the travel options show them. */
 function SwitchRow({ label, ...input }: { label: ReactNode } & ComponentProps<"input">) {
@@ -217,7 +225,8 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
     return next;
   });
   const build = (form: AccountForm): Account => {
-    const { hasHouse, house, allPortals, minigameTeleport, minigameTeleportUsedAt, respawn, ...rest } = form;
+    const { hasHouse, house, allPortals, minigameTeleport, minigameTeleportUsedAt, respawn, boats, ...rest } = form;
+    const owned = checked(boats.owned) as Boats["owned"];
     const { portals, ...houseFacts } = house;
     return validateAccount({
       ...rest, ...items, name: form.name.trim(),
@@ -226,6 +235,8 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
       plantedSpiritTrees: checked(rest.plantedSpiritTrees),
       ...hasHouse ? { house: allPortals ? houseFacts : { ...houseFacts, portals: checked(portals) } } : {},
       ...minigameTeleport === "usedAt" ? { minigameTeleportUsedAt: Number(minigameTeleportUsedAt) } : {},
+      ...owned.length || boats.aboard ? { boats: { owned, fitted: boats.fitted, ...boats.hull ? { hull: boats.hull } : {},
+        ...boats.aboard ? { aboard: boats.aboard } : {} } } : {},
     });
   };
   const showInvalid = (invalid: FieldErrors<AccountForm>) => {
@@ -352,6 +363,23 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
           </fieldset>
         </Section>
 
+        <Section id="boats" title="Boats" open={openSections.has("boats")} onToggle={toggleSection}
+          summary={checked(values.boats.owned).length ? checked(values.boats.owned).map(kind => kind.toLowerCase()).join(", ") : "None"}>
+          <p className="editor-note">Your own boats, taken to be moored wherever a route boards them.</p>
+          <fieldset className="check-group"><legend>Owned</legend>
+            <div className="option-rows">{BOAT_KINDS.map(([kind, label]) =>
+              <SwitchRow key={kind} label={label} value={kind} {...register("boats.owned")} />)}</div>
+          </fieldset>
+          <fieldset className="choice-group"><legend>Parts for restricted seas</legend><div className="segmented-control">
+            {BOAT_PARTS.map(([id, label]) => <label key={id}>
+              <input type="radio" value={id} {...register("boats.fitted")} /><span>{label}</span></label>)}
+          </div></fieldset>
+          <label className="field-label">Hull (Sailing level, tiles a tick)<select {...register("boats.hull")}>
+            <option value="">Not set (2 tiles a tick)</option>
+            {HULLS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          {values.boats.aboard && <p className="editor-note">Aboard a {values.boats.aboard.kind.toLowerCase()} at {values.boats.aboard.at.x}, {values.boats.aboard.at.y}.</p>}
+        </Section>
+
         <Section id="house" title="Player-owned house" open={openSections.has("house")} onToggle={toggleSection}
           summary={values.hasHouse ? nameOf(catalog.houseLocations, values.house.location) : "None"}>
           <div className="option-rows"><SwitchRow label="Has a player-owned house" {...register("hasHouse")} /></div>
@@ -425,7 +453,7 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
 
 /** The form for `account`; skills it does not list start at level 1, and diaries it does not list at none. */
 function formDefaults(account: Account, name: string, catalog: Catalog): AccountForm {
-  const { inventory: _inventory, runePouch: _runePouch, equipment: _equipment, bank: _bank, house, minigameTeleportUsedAt, ...rest } = account;
+  const { inventory: _inventory, runePouch: _runePouch, equipment: _equipment, bank: _bank, house, minigameTeleportUsedAt, boats, ...rest } = account;
   return {
     ...rest,
     name,
@@ -438,6 +466,7 @@ function formDefaults(account: Account, name: string, catalog: Catalog): Account
     minigameTeleportUsedAt: minigameTeleportUsedAt ?? 0,
     unlocks: account.unlocks.filter(unlock => !isRespawn(unlock)),
     respawn: account.unlocks.find(isRespawn) || "",
+    boats: { owned: boats?.owned ?? [], fitted: boats?.fitted ?? "NONE", hull: boats?.hull ?? "", aboard: boats?.aboard },
   };
 }
 

@@ -5,7 +5,9 @@ import static org.junit.Assert.assertEquals;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Test;
 import shortestpath.accounts.Account;
+import shortestpath.WorldPointUtil;
 import shortestpath.accounts.AccountCompiler;
+import shortestpath.accounts.Boats;
 import shortestpath.accounts.ClientState;
 import shortestpath.accounts.canonical.CanonicalAccounts;
 
@@ -33,6 +35,35 @@ public class AccountJsonTest {
             assertEquals(name, account.poh().portals, roundTripped.poh().portals);
             assertEquals(name, account.poh().jewelleryBox, roundTripped.poh().jewelleryBox);
             assertEquals(name, account.poh().mountedXerics, roundTripped.poh().mountedXerics);
+            assertSameBoats(name, account.boats(), roundTripped.boats());
+        }
+    }
+
+    @Test
+    public void boatsSurviveTheJsonRoundTrip() throws Exception {
+        int sea = WorldPointUtil.packWorldPoint(3050, 2950, 0);
+        for (Boats boats : new Boats[] {
+            Boats.atEveryMooring(Boats.Kind.RAFT, Boats.Kind.SLOOP).fitted(Boats.Fitted.BEST_FOR_LEVELS).hull(Boats.Hull.CAMPHOR),
+            Boats.atEveryMooring(Boats.Kind.SKIFF).boardedAt(Boats.Kind.SKIFF, sea),
+            Boats.atEveryMooring(Boats.Kind.RAFT, Boats.Kind.SKIFF).fitted(Boats.Fitted.ALL).boardedAt(Boats.Kind.RAFT, sea)}) {
+            Account account = Account.builder().boats(boats).build();
+            String json = MAPPER.writeValueAsString(AccountJson.of("boats", account));
+            assertSameBoats(json, boats, MAPPER.readValue(json, AccountJson.class).toAccount().boats());
+        }
+        // No boats is no boats field
+        assertEquals(null, AccountJson.of("none", Account.builder().build()).boats);
+    }
+
+    private static void assertSameBoats(String message, Boats expected, Boats actual) {
+        assertEquals(message, expected.owned(), actual.owned());
+        assertEquals(message, expected.fitted(), actual.fitted());
+        assertEquals(message, expected.speed(), actual.speed(), 0);
+        assertEquals(message, expected.aboard(), actual.aboard());
+        if (expected.aboard() != null) {
+            assertEquals(message, expected.aboardTile(), actual.aboardTile());
+        }
+        if (!expected.owned().isEmpty()) {
+            assertEquals(message, expected.moored(), actual.moored());
         }
     }
 }

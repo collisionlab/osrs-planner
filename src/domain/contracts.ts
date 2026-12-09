@@ -1,6 +1,7 @@
 export type {
   AccountV1 as Account,
   BankSegment,
+  Boats,
   Capability,
   Catalog,
   House,

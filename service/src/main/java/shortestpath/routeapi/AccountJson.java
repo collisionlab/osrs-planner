@@ -11,7 +11,9 @@ import java.util.Set;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import shortestpath.WorldPointUtil;
 import shortestpath.accounts.Account;
+import shortestpath.accounts.Boats;
 import shortestpath.accounts.Diary;
 import shortestpath.accounts.PlantedSpiritTree;
 import shortestpath.accounts.Poh;
@@ -44,6 +46,60 @@ public final class AccountJson {
     /** The player's house; absent means none. */
     public House house;
     public Set<PlantedSpiritTree> plantedSpiritTrees = EnumSet.noneOf(PlantedSpiritTree.class);
+    /** The player's own boats; absent means none. */
+    public BoatsJson boats;
+
+    /**
+     * The player's own boats ({@link Boats}), declared rather than derived from the Sailing level: each owned boat is
+     * taken to be at whichever mooring a route boards at.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static final class BoatsJson {
+        /** The boats owned, the one aboard included. */
+        public Set<Boats.Kind> owned = EnumSet.noneOf(Boats.Kind.class);
+        public Boats.Fitted fitted = Boats.Fitted.NONE;
+        /** Sets the base speed; absent means {@link Boats#ESTIMATED_SPEED}. */
+        public Boats.Hull hull;
+        /** The boat the player is at the helm of, at sea; absent means on foot. */
+        public Aboard aboard;
+
+        Boats toBoats() {
+            Boats boats = Boats.atEveryMooring(owned.toArray(new Boats.Kind[0])).fitted(fitted);
+            if (hull != null) boats = boats.hull(hull);
+            return aboard == null ? boats : boats.boardedAt(aboard.kind, aboard.packed());
+        }
+
+        static BoatsJson of(Boats boats) {
+            if (boats == null || boats.owned().isEmpty() && boats.aboard() == null) return null;
+            BoatsJson json = new BoatsJson();
+            json.owned.addAll(boats.owned());
+            if (boats.aboard() != null) {
+                json.owned.add(boats.aboard());
+                json.aboard = new Aboard();
+                json.aboard.kind = boats.aboard();
+                json.aboard.at = new RouteApi.WorldPoint(WorldPointUtil.unpackWorldX(boats.aboardTile()),
+                    WorldPointUtil.unpackWorldY(boats.aboardTile()), WorldPointUtil.unpackWorldPlane(boats.aboardTile()));
+            }
+            json.fitted = boats.fitted();
+            // Hulls share speeds, so this names the first hull with the boats' speed
+            for (Boats.Hull hull : Boats.Hull.values()) {
+                if (hull.speed() == boats.speed()) {
+                    json.hull = hull;
+                    break;
+                }
+            }
+            return json;
+        }
+    }
+
+    public static final class Aboard {
+        public Boats.Kind kind;
+        public RouteApi.WorldPoint at;
+
+        int packed() {
+            return WorldPointUtil.packWorldPoint(at.x, at.y, at.plane);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static final class House {
@@ -76,6 +132,7 @@ public final class AccountJson {
         runePouch.forEach(account::runePouch);
         equipment.forEach(account::equipment);
         bank.forEach(account::bank);
+        if (boats != null) account.boats(boats.toBoats());
         if (house != null) {
             account.poh(new Poh(house.location, house.fairyRing, house.spiritTree, house.obelisk, house.jewelleryBox,
                 house.mountedGlory, house.mountedXerics, house.mountedDigsite, house.mountedMythical, house.portals));
@@ -119,6 +176,7 @@ public final class AccountJson {
             json.house.portals = poh.portals == null ? null : new ArrayList<>(poh.portals);
         }
         if (account.plantedSpiritTrees() != null) json.plantedSpiritTrees.addAll(account.plantedSpiritTrees());
+        json.boats = BoatsJson.of(account.boats());
         return json;
     }
 
