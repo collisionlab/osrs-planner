@@ -203,8 +203,8 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
           ...selectedMooring.varbits.map(varbit => <span key={varbit} className="wb-chip">{varbit}</span>)]}
           {!Object.keys(selectedMooring.skills).length && !selectedMooring.quests.length && !selectedMooring.varbits.length && "nothing"}</dd>
         <dt>Shipwright</dt><dd>{selectedMooring.shipwright ? "yes: boats can be recovered here" : "no"}</dd>
-        <dt>Casts off</dt><dd>{BOAT_KINDS.map(each => <span key={each} className="wb-note">
-          {each}: {castOffTiles(selectedMooring, each, sailing!.dockingRange).length} tiles, legs to {selectedMooring.legsTo[each] ?? 0}{" "}</span>)}</dd>
+        <dt>Casts off</dt><dd>{BOAT_KINDS.map(each => <div key={each}>
+          {each}: {castOffTiles(selectedMooring, each, sailing!.dockingRange).length} tiles, legs to {selectedMooring.legsTo[each] ?? 0} moorings</div>)}</dd>
       </dl>
       <p>{kind}: {castOff ? `${castOff} tiles to cast off from` : <b>can't cast off here</b>} · {targets.length} moorings by stored leg
         {!legs || legs.from !== selectedMooring.id ? " · loading…" : ""}</p>
