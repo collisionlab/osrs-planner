@@ -54,7 +54,7 @@ public final class PlannerSettings {
 
     private static final Set<String> EVERYDAY = Set.of("avoidWilderness", "includeBankPath", "preferredBank",
         "useTeleportationItems");
-    private static final Set<String> ADVANCED = Set.of("currencyThreshold",
+    private static final Set<String> ADVANCED = Set.of("currencyThreshold", "boatRecoveryThreshold",
         "unreachableTargetDistance", "calculationCutoff", "aStarHeuristicWeight", "collisionAwareBlockedTargets");
     /** Transport switches whose key does not start with {@code use}. */
     private static final Set<String> TRANSPORT = Set.of("teleportationItemsEnabled");
