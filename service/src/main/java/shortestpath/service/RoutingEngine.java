@@ -81,8 +81,10 @@ final class RoutingEngine {
             stats.put("accountCompileMs", millis(System.nanoTime() - compileStart));
         }
         stats.put("backend", "ASTAR");
+        // The account's boats: a start aboard sails from the boat, and a target at sea is sailed to
         AStarPathfinder pathfinder = new AStarPathfinder(account.config, () -> routingStatic, account.session,
-            start, Targets.at(Set.of(target)), null, account.config.getAStarHeuristicWeight());
+            start, Targets.at(Set.of(target)), null, account.config.getAStarHeuristicWeight(),
+            account.config.prepareSailingCapability());
         pathfinder.run();
         PathfinderResult result = pathfinder.getResult();
         astarStats(pathfinder, stats);
