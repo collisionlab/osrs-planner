@@ -10,6 +10,7 @@ import java.util.Set;
 import shortestpath.accounts.Account;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.AStarPathfinder;
+import shortestpath.pathfinder.Targets;
 import shortestpath.pathfinder.AStarRoutingStaticProvider;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.PluginResources;
@@ -80,8 +81,8 @@ final class RoutingEngine {
             stats.put("accountCompileMs", millis(System.nanoTime() - compileStart));
         }
         stats.put("backend", "ASTAR");
-        AStarPathfinder pathfinder = new AStarPathfinder(account.config, routingStatic, account.session,
-            start, Set.of(target), null, account.config.getAStarHeuristicWeight());
+        AStarPathfinder pathfinder = new AStarPathfinder(account.config, () -> routingStatic, account.session,
+            start, Targets.at(Set.of(target)), null, account.config.getAStarHeuristicWeight());
         pathfinder.run();
         PathfinderResult result = pathfinder.getResult();
         astarStats(pathfinder, stats);
@@ -132,18 +133,18 @@ final class RoutingEngine {
         AStarForwardSearch.Counters counters = pathfinder.getAStarStats();
         if (counters != null) {
             Map<String, Object> forward = new LinkedHashMap<>();
-            forward.put("statesPopped", counters.statesPopped());
-            forward.put("staleEntries", counters.staleEntries());
-            forward.put("pqPushes", counters.pqPushes());
-            forward.put("maxQueueSize", counters.maxQueueSize());
-            forward.put("uniqueStatesReached", counters.uniqueStatesReached());
-            forward.put("walkingRelaxations", counters.walkingRelaxations());
-            forward.put("transportRelaxations", counters.transportRelaxations());
-            forward.put("transportCandidates", counters.transportCandidates());
-            forward.put("heuristicEvaluations", counters.heuristicEvaluations());
-            forward.put("heuristicCacheHits", counters.heuristicCacheHits());
-            forward.put("heuristicUnreachable", counters.heuristicUnreachable());
-            forward.put("rekeys", counters.rekeys());
+            forward.put("statesPopped", counters.get(AStarForwardSearch.Counter.STATES_POPPED));
+            forward.put("staleEntries", counters.get(AStarForwardSearch.Counter.STALE_ENTRIES));
+            forward.put("pqPushes", counters.get(AStarForwardSearch.Counter.WALKING_PQ_PUSHES)
+                + counters.get(AStarForwardSearch.Counter.LOCAL_TRANSPORT_PQ_PUSHES));
+            forward.put("uniqueStatesReached", counters.get(AStarForwardSearch.Counter.UNIQUE_STATES_REACHED));
+            forward.put("walkingRelaxations", counters.get(AStarForwardSearch.Counter.WALKING_RELAXATIONS));
+            forward.put("transportRelaxations", counters.get(AStarForwardSearch.Counter.TRANSPORT_RELAXATIONS));
+            forward.put("transportCandidates", counters.get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES));
+            forward.put("heuristicEvaluations", counters.get(AStarForwardSearch.Counter.HEURISTIC_EVALUATIONS));
+            forward.put("heuristicCacheHits", counters.get(AStarForwardSearch.Counter.HEURISTIC_CACHE_HITS));
+            forward.put("heuristicUnreachable", counters.get(AStarForwardSearch.Counter.HEURISTIC_UNREACHABLE));
+            forward.put("rekeys", counters.get(AStarForwardSearch.Counter.REKEYS));
             stats.put("forward", forward);
         }
     }
