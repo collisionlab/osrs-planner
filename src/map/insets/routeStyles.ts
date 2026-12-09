@@ -56,7 +56,7 @@ function endpointHit(resolution: number): Style[] {
 export const TONES: Record<FeatureTone, string> = { added: "#5ee08a", removed: "#ff6b6b", changed: "#ffc44d",
   object: "#c8ff3c", journey: "#6fc3ff", teleport: "#c79bff", bank: "#ffcc33",
   area: "#ffae47", candidate: "#ff7ad9", suspect: "#ff6b6b", component: "#7ee0d0", evidence: "#ffe066", entrance: "#f7f1dc", draft: "#5ee08a",
-  start: "#46c8ff", target: "#ff7a45", coverage: "#e8e2c8" };
+  start: "#46c8ff", target: "#ff7a45", coverage: "#e8e2c8", mooring: "#36d6c3" };
 
 /** A tile's size on screen, at a view resolution. */
 const tilePixels = (resolution: number) => TILE_UNITS / resolution;

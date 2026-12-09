@@ -50,3 +50,41 @@ it is a fixture, not a publishable artifact. `dungeon.json` records sample tile 
 source revision. Taverley itself has no synthetic cut in this pinned production revision.
 
 Run `npm test`, `npm run build`, and `nix develop -c npm run e2e -- e2e/routing-layers.spec.ts`.
+
+## Sailing layers
+
+A routing release built from a plugin with a sailing layer (Skretzo/shortest-path#1016; osrs-tiles
+`docs/routing-layers.md`, "Sailing") adds five more layers to the same control, each off by default and
+kept in the URL like the others:
+
+- **Sea areas** (`sea-areas`): the plugin's sea at every zoom, open water or the restricted area a boat
+  enters only with a part fitted, from the release's `sea-areas/` pyramid.
+- **Boat reach** (`boat-reach`): which boat kinds can be on each sea tile with every part fitted (the
+  hull is clear facing some heading, and a berth reaches it), from `boat-reach/`. A bigger hull fits less
+  water, so narrow channels show the smaller kinds' colours.
+- **Wide water** (`sea-wide`): which kinds each sea tile is wide for, from `sea-wide/`: a move whose line
+  stays on wide tiles needs no hull check, so the gaps show where the plugin checks the hull.
+- **Moorings** (`moorings`): a named dot per mooring zoomed out; close in, its land tile (filled), its
+  berth (outlined), the line between them and the box a boat docks and casts off from. Clicking one
+  describes it (requirements, the boats that fit, a shipwright) and, for the kind picked in the layer's
+  options, outlines the tiles the boat can cast off from and draws the cheapest stored leg to every
+  other mooring (dashed orange through a restricted area). The panel lists those legs, quickest first;
+  picking one draws every variant of it (one per set of parts that changes the path) and lists its runs.
+- **Nearby moorings** (`sea-nearby`): click the sea to outline its patch and draw numbered lines to the
+  moorings the picked kind reaches quickest from it, the plugin's `nearby` table, which it tries first.
+
+The pyramids, legs, cast-off tiles and nearby lines draw on the routing canvas, so they move with insets
+like the partition layers; moorings are ordinary features. The files (`sailing/moorings.json`,
+`sailing/legs/<id>.json`, `sailing/nearby.json`) load the first time a layer needs them and are checked
+against the manifest like every other file. A release without a sailing layer keeps the layers disabled
+with a note.
+
+## Sail segments
+
+Route plans give each stretch aboard one of the player's boats a `sail` segment (`route-api-v1`): from
+the mooring's land tile boarded at, or the boat the route starts on, over the boat's tile after each
+move, to the land tile docked at or the target at sea. Its cost and requirements are the plugin's
+`SAILING` transport's, which carries the whole trip (boarding, the leg and docking, and a shipwright's
+recovery fee as coins). The maps draw it in blue along the boat's tiles, with anchors where the boat is
+boarded and left. Accounts declare boats with `boats` (`account-v1`): the kinds owned, the parts fitted,
+the hull, and the boat the player is aboard, if any.

@@ -197,7 +197,8 @@ export function viewOverlay(view: TransportView | undefined, selected: Transport
 }
 
 /** Every workbench map's layers, in the order the layer control lists them. */
-export const WORKBENCH_LAYERS = ["transports", "networks", "banks", "collision", "components", "separators", "unreachable"];
+export const WORKBENCH_LAYERS = ["transports", "networks", "banks", "collision", "components", "separators", "unreachable",
+  "sea-areas", "boat-reach", "sea-wide", "moorings", "sea-nearby"];
 
 /** Which layers are on and which transport types they show; undefined is the page's default. */
 export interface LayerSettings {

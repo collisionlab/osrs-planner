@@ -218,3 +218,7 @@ button.wb-chip[aria-pressed="true"] { border-color: var(--orange); }
 .wb-named { text-decoration: underline dotted var(--muted); text-underline-offset: 2px; cursor: help; }
 /* The quest list's filter, above the list. */
 .wb-units .wb-filter { box-sizing: border-box; width: calc(100% - 16px); margin: 8px; padding: 5px 8px; color: var(--text, inherit); background: var(--panel, #1f1f24); border: 1px solid var(--line); font: 13px ui-monospace, monospace; }
+.wb-legend > span { display: inline-block; margin-right: 6px; white-space: nowrap; }
+.wb-key.dashed { border-top-style: dashed; }
+.wb-sailing-layers > div { margin: 4px 0; }
+.wb-sailing-layers > div > :not(label) { margin-left: 18px; }

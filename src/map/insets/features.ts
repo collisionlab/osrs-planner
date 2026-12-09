@@ -20,7 +20,9 @@ export type FeatureTone =
    * a walking component, an evidence coordinate, an area's way in, and a link being drafted by hand. */
   | "area" | "candidate" | "suspect" | "component" | "evidence" | "entrance" | "draft"
   /** Benchmark coverage: where cases start, where they end, and the line between. */
-  | "start" | "target" | "coverage";
+  | "start" | "target" | "coverage"
+  /** A sailing mooring: its land tile, its berth and the water a boat docks from. */
+  | "mooring";
 
 /** Each feature's `title`, where it has one, is what the map shows on hovering it. */
 export type MapFeature =
