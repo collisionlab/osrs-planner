@@ -50,6 +50,10 @@ public class AccountJsonTest {
             String json = MAPPER.writeValueAsString(AccountJson.of("boats", account));
             assertSameBoats(json, boats, MAPPER.readValue(json, AccountJson.class).toAccount().boats());
         }
+        // Hulls share speeds: the JSON names the best one with the boats' speed that the account's level builds
+        Account oak = Account.builder().level(net.runelite.api.Skill.SAILING, 30)
+            .boats(Boats.atEveryMooring(Boats.Kind.RAFT).hull(Boats.Hull.OAK)).build();
+        assertEquals(Boats.Hull.OAK, AccountJson.of("oak", oak).boats.hull);
         // No boats is no boats field
         assertEquals(null, AccountJson.of("none", Account.builder().build()).boats);
     }

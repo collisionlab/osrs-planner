@@ -69,7 +69,8 @@ public final class AccountJson {
             return aboard == null ? boats : boats.boardedAt(aboard.kind, aboard.packed());
         }
 
-        static BoatsJson of(Boats boats) {
+        /** {@code boats} as JSON, naming the best hull with their speed that {@code sailingLevel} builds. */
+        static BoatsJson of(Boats boats, int sailingLevel) {
             if (boats == null || boats.owned().isEmpty() && boats.aboard() == null) return null;
             BoatsJson json = new BoatsJson();
             json.owned.addAll(boats.owned());
@@ -81,11 +82,10 @@ public final class AccountJson {
                     WorldPointUtil.unpackWorldY(boats.aboardTile()), WorldPointUtil.unpackWorldPlane(boats.aboardTile()));
             }
             json.fitted = boats.fitted();
-            // Hulls share speeds, so this names the first hull with the boats' speed
+            // Hulls share speeds: the best one the level builds, else the first
             for (Boats.Hull hull : Boats.Hull.values()) {
-                if (hull.speed() == boats.speed()) {
+                if (hull.speed() == boats.speed() && (json.hull == null || hull.sailingLevel() <= sailingLevel)) {
                     json.hull = hull;
-                    break;
                 }
             }
             return json;
@@ -176,7 +176,8 @@ public final class AccountJson {
             json.house.portals = poh.portals == null ? null : new ArrayList<>(poh.portals);
         }
         if (account.plantedSpiritTrees() != null) json.plantedSpiritTrees.addAll(account.plantedSpiritTrees());
-        json.boats = BoatsJson.of(account.boats());
+        Integer sailing = account.levels().get(Skill.SAILING);
+        json.boats = BoatsJson.of(account.boats(), sailing == null ? 1 : sailing);
         return json;
     }
 
