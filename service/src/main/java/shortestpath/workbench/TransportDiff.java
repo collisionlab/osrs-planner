@@ -3,6 +3,7 @@ package shortestpath.workbench;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,12 +19,14 @@ import java.util.regex.Pattern;
  */
 public final class TransportDiff {
     static final String ORIGIN = "Origin", DESTINATION = "Destination", OBJECT = "menuOption menuTarget objectID", INFO = "Info";
+    /** The Sailing moorings table's columns: a mooring is drawn from where the player boards to the boat's berth. */
+    static final String NAME = "Name", LAND = "Land", BERTH = "Berth";
     /** Endpoints this close (in tiles, any plane) put two rows of one section in the same unit. */
     static final int NEAR = 4;
     /** A removed and an added row with the same label and endpoints this close are one edit. */
     static final int MOVED = 3;
 
-    private static final Pattern REVIEWED = Pattern.compile("^src/main/resources/(transports|destinations)/.+\\.tsv$");
+    private static final Pattern REVIEWED = Pattern.compile("^src/main/resources/(transports|destinations|sailing)/.+\\.tsv$");
     private static final Pattern INTEGER = Pattern.compile("^-?\\d+$");
 
     private TransportDiff() { }
@@ -62,7 +65,7 @@ public final class TransportDiff {
         public final String section;
         public final Map<String, String> fields;
         public final Point origin, destination;
-        /** {@code menuOption menuTarget objectID}, or the destination file's {@code Info}. */
+        /** {@code menuOption menuTarget objectID}, the destination file's {@code Info}, or a mooring's {@code Name}. */
         public final String label;
 
         Row(String file, int line, String section, Map<String, String> fields) {
@@ -70,10 +73,10 @@ public final class TransportDiff {
             this.line = line;
             this.section = section;
             this.fields = fields;
-            this.origin = point(fields.get(ORIGIN));
-            this.destination = point(fields.get(DESTINATION));
-            String object = fields.getOrDefault(OBJECT, "");
-            this.label = !object.isEmpty() ? object : fields.getOrDefault(INFO, "");
+            this.origin = point(fields.containsKey(LAND) ? fields.get(LAND) : fields.get(ORIGIN));
+            this.destination = point(fields.containsKey(BERTH) ? fields.get(BERTH) : fields.get(DESTINATION));
+            String object = fields.getOrDefault(OBJECT, ""), info = fields.getOrDefault(INFO, "");
+            this.label = !object.isEmpty() ? object : !info.isEmpty() ? info : fields.getOrDefault(NAME, "");
         }
 
         String key() {
@@ -124,7 +127,7 @@ public final class TransportDiff {
         }
     }
 
-    /** The files a review covers: every transport and destination table except generated ones. */
+    /** The files a review covers: every transport, destination and Sailing table except generated ones. */
     public static boolean isReviewedFile(String path) {
         return REVIEWED.matcher(path).matches() && !path.endsWith("/teleport_restrictions.tsv");
     }
@@ -153,7 +156,7 @@ public final class TransportDiff {
             headers[i] = headers[i].trim();
         }
         List<Row> rows = new ArrayList<>();
-        if (!List.of(headers).contains(DESTINATION)) {
+        if (!List.of(headers).contains(DESTINATION) && !List.of(headers).contains(BERTH)) {
             return rows;
         }
         String section = "";
@@ -200,24 +203,48 @@ public final class TransportDiff {
         return changes;
     }
 
-    /** Rows added, removed and changed between two versions of one file, in line order. */
+    /**
+     * Rows added, removed and changed between two versions of one file, in line order. Rows that
+     * share a key (item teleports have no label, so two to one tile do) pair up identical rows first,
+     * then the remaining pairs that differ least, so a new row beside an
+     * unchanged one is added rather than an edit of it.
+     */
     public static List<Change> diff(List<Row> base, List<Row> head) {
         Map<String, List<Row>> unmatched = new LinkedHashMap<>();
         for (Row row : base) {
             unmatched.computeIfAbsent(row.key(), key -> new ArrayList<>()).add(row);
         }
-        List<Change> changes = new ArrayList<>();
-        List<Row> added = new ArrayList<>();
+        List<Row> pending = new ArrayList<>();
         for (Row row : head) {
-            List<Row> candidates = unmatched.get(row.key());
-            if (candidates == null || candidates.isEmpty()) {
-                added.add(row);
-                continue;
+            List<Row> candidates = unmatched.getOrDefault(row.key(), List.of());
+            Row same = candidates.stream().filter(candidate -> fieldChanges(candidate, row).isEmpty()).findFirst().orElse(null);
+            if (same != null) {
+                candidates.remove(same);
+            } else {
+                pending.add(row);
             }
-            Row match = candidates.remove(0);
-            List<FieldChange> fields = fieldChanges(match, row);
-            if (!fields.isEmpty()) {
-                changes.add(new Change("changed", match, row, fields));
+        }
+        List<Change> pairs = new ArrayList<>();
+        for (Row row : pending) {
+            for (Row candidate : unmatched.getOrDefault(row.key(), List.of())) {
+                pairs.add(new Change("changed", candidate, row, fieldChanges(candidate, row)));
+            }
+        }
+        pairs.sort(Comparator.comparingInt(pair -> pair.fields.size()));
+        List<Change> changes = new ArrayList<>();
+        Set<Row> paired = new HashSet<>();
+        for (Change pair : pairs) {
+            if (!paired.contains(pair.base) && !paired.contains(pair.head)) {
+                paired.add(pair.base);
+                paired.add(pair.head);
+                unmatched.get(pair.base.key()).remove(pair.base);
+                changes.add(pair);
+            }
+        }
+        List<Row> added = new ArrayList<>();
+        for (Row row : pending) {
+            if (!paired.contains(row)) {
+                added.add(row);
             }
         }
         List<Row> removed = new ArrayList<>();
@@ -296,7 +323,9 @@ public final class TransportDiff {
         List<Unit> units = new ArrayList<>();
         for (List<Change> unit : members.values()) {
             Row first = unit.get(0).row();
-            String title = !first.section.isEmpty() ? first.section : !first.label.isEmpty() ? first.label : name;
+            // A mooring is known by its name; the moorings table's only comment is its long header.
+            String title = first.fields.containsKey(NAME) && !first.label.isEmpty() ? first.label
+                : !first.section.isEmpty() ? first.section : !first.label.isEmpty() ? first.label : name;
             units.add(new Unit(name.replaceFirst("\\.tsv$", "") + "-" + first.line, file, title, unit));
         }
         return units;

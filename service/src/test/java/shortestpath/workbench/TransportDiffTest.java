@@ -57,11 +57,40 @@ class TransportDiffTest {
     }
 
     @Test
-    void coversTransportAndDestinationTablesButNotGeneratedOnes() {
+    void addsANewTeleportBesideAnUnchangedOneToTheSameTileRatherThanEditingIt() {
+        String header = "# Destination\tmenuOption menuTarget objectID\tItems\tDisplay info";
+        String file = "src/main/resources/transports/teleportation_items.tsv";
+        String max = "3048 2972 0\t\t13280=1\tMax cape: The Pandemonium";
+        List<TransportDiff.Row> base = TransportDiff.parse(file, header + "\n" + max);
+        List<TransportDiff.Row> head = TransportDiff.parse(file, header + "\n3048 2972 0\t\t31288=1\tSailing cape: The Pandemonium\n" + max);
+        List<TransportDiff.Change> changes = TransportDiff.diff(base, head);
+        assertEquals(List.of("added 2"), changes.stream().map(change -> change.kind + " " + change.row().line).collect(Collectors.toList()));
+        // With no identical row, the candidate it differs from least is the one edited.
+        head = TransportDiff.parse(file, header + "\n3048 2972 0\t\t31288=1\tSailing cape: The Pandemonium\n3048 2972 0\t\t13280=1\tMax cape: Pandemonium");
+        changes = TransportDiff.diff(base, head);
+        assertEquals(List.of("added 2", "changed 3"), changes.stream().map(change -> change.kind + " " + change.row().line).collect(Collectors.toList()));
+    }
+
+    @Test
+    void readsAMooringFromItsLandToItsBerthUnderItsName() {
+        String file = "src/main/resources/sailing/moorings.tsv";
+        String header = "# Name\tLand\tBerth\tSkills\tVarbits\n# A long header comment";
+        List<TransportDiff.Row> base = TransportDiff.parse(file, header + "\nHosidius\t1726 3453 0\t1726 3452 0\t5 Sailing\t");
+        List<TransportDiff.Row> head = TransportDiff.parse(file, header + "\nHosidius\t1726 3453 0\t1726 3452 0\t5 Sailing\t4897>0");
+        assertEquals("1726 3453 0", head.get(0).origin.toString());
+        assertEquals("1726 3452 0", head.get(0).destination.toString());
+        List<TransportDiff.Unit> units = TransportDiff.group(file, TransportDiff.diff(base, head));
+        assertEquals("Hosidius", units.get(0).title);
+        assertEquals("Varbits >4897>0", field(units.get(0).changes.get(0)));
+    }
+
+    @Test
+    void coversTransportDestinationAndSailingTablesButNotGeneratedOnes() {
         List<TransportDiff.Unit> units = TransportDiff.units(List.of(
             new TransportDiff.FileVersions(FILE, null, tsv("1 1 0\t2 1 0\tOpen Door 1\t\t")),
+            new TransportDiff.FileVersions("src/main/resources/sailing/boat_tablets.tsv", null, tsv("\t\tx\t\t")),
             new TransportDiff.FileVersions("src/main/resources/transports/teleport_restrictions.tsv", null, tsv("1 1 0\t2 1 0\tx\t\t")),
             new TransportDiff.FileVersions("README.md", null, "x")));
-        assertEquals(List.of(FILE), units.stream().map(unit -> unit.file).collect(Collectors.toList()));
+        assertEquals(List.of("src/main/resources/sailing/boat_tablets.tsv", FILE), units.stream().map(unit -> unit.file).collect(Collectors.toList()));
     }
 }

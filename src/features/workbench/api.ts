@@ -22,7 +22,7 @@ export interface TransportRow {
   fields: Record<string, string>;
   origin: WorldPoint | null;
   destination: WorldPoint | null;
-  /** `menuOption menuTarget objectID`, or the destination file's `Info`. */
+  /** `menuOption menuTarget objectID`, the destination file's `Info`, or a Sailing mooring's `Name`. */
   label: string;
 }
 

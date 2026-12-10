@@ -5,7 +5,7 @@ import { insetPin, mapLayers, savedStyle, saveStyle, type MapLayer, type MapStyl
 import { LayerControl } from "../../map/insets/LayerControl";
 import type { WorldBox } from "../../map/insets/projection";
 import { diffLineUrl, githubUrl, loadHeads, loadReview, parseSource, row, sourceLabel, sourcePath,
-  type Review, type ReviewUnit, type RowChange } from "./api";
+  type Review, type ReviewUnit, type RowChange, type TransportRow } from "./api";
 import type { WorldPoint } from "../../domain/contracts";
 import { OpenPullPicker } from "./OpenPulls";
 import { QuestPointsView } from "./QuestPoints";
@@ -21,7 +21,12 @@ const InsetMap = lazy(() => import("../../map/insets/InsetMap").then(module => (
 const point = (p?: WorldPoint | null) => p ? `${p.x} ${p.y} ${p.plane}` : "—";
 const short = (sha: string) => sha.slice(0, 7);
 /** Fields shown for every row; the rest only when they change. */
-const DETAIL = ["Skills", "Items", "Quests", "Varbits", "VarPlayers", "Duration", "Display info"];
+const DETAIL = ["Skills", "Items", "Quests", "Varbits", "VarPlayers", "Duration", "Display info", "Vessels", "Dock", "Shipwright"];
+/** The columns a row's ends and label come from: a Sailing mooring has `Land`, `Berth` and `Name`. */
+const endField = (row: TransportRow, end: "origin" | "destination") =>
+  end === "origin" ? ("Land" in row.fields ? "Land" : "Origin") : ("Berth" in row.fields ? "Berth" : "Destination");
+const labelField = (row: TransportRow) =>
+  ["menuOption menuTarget objectID", "Info", "Name"].find(name => row.fields[name]) ?? "menuOption menuTarget objectID";
 
 /** The selected unit, kept in the URL's hash (`#unit=transports-5872`) so a link can point at one. */
 function useHashUnit(units: ReviewUnit[]) {
@@ -83,9 +88,9 @@ function RowTable({ review, unit, selected, onSelect, onShow }: { review: Review
         <td><a href={links.get(change)} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>{change.head ? "" : "was "}{shown.line}</a></td>
         {(["origin", "destination"] as const).map(end => <td key={end} className="wb-mono">
           {shown[end] ? <button type="button" className="wb-tile" title="Show on the map"
-            onClick={event => { event.stopPropagation(); onSelect(change); onShow(shown[end]!); }}>{cell(end === "origin" ? "Origin" : "Destination", point(shown[end]))}</button> : "—"}
+            onClick={event => { event.stopPropagation(); onSelect(change); onShow(shown[end]!); }}>{cell(endField(shown, end), point(shown[end]))}</button> : "—"}
         </td>)}
-        <td>{cell("menuOption menuTarget objectID", shown.fields["menuOption menuTarget objectID"] ?? shown.fields.Info)}</td>
+        <td>{cell(labelField(shown), shown.fields[labelField(shown)])}</td>
         <td className="wb-details">{details.map(name => <span key={name}><b>{name}</b> {cell(name, shown.fields[name])}</span>)}</td>
       </tr>;
     })}</tbody>
@@ -214,7 +219,7 @@ export function ReviewPage() {
     </p>}
     {error ? <p className="wb-message" role="alert">{error}</p> : !review ? <p className="wb-message" role="status">Loading the review…</p>
       : review.kind === "quests" ? <QuestReviewBody review={review} />
-      : !units.length ? <p className="wb-message">This diff changes no transport or destination rows.</p> : <div className="wb-body">
+      : !units.length ? <p className="wb-message">This diff changes no transport, destination or Sailing rows.</p> : <div className="wb-body">
       <nav className="wb-units" aria-label="Changes">
         <ol>{units.map((other, i) => <li key={other.id}>
           <button type="button" aria-current={i === index} onClick={() => select(i)}>

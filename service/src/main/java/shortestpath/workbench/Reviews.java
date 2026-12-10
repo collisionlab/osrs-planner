@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * commits they compare, so a review link shows the same rows to everyone, however often it is opened.
  */
 public final class Reviews {
-    static final String[] REVIEWED_DIRS = {"src/main/resources/transports", "src/main/resources/destinations"};
+    static final String[] REVIEWED_DIRS = {"src/main/resources/transports", "src/main/resources/destinations", "src/main/resources/sailing"};
 
     /**
      * What a review page shows. {@code base} and {@code head} are the range asked for. A transport
