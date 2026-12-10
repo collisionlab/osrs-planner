@@ -5,11 +5,11 @@ import type { MapLayerEntry } from "../../map/insets/LayerControl";
 import type { WorldBox } from "../../map/insets/projection";
 import type { RoutingData, RoutingOptions } from "../../map/insets/routing";
 import { TONES } from "../../map/insets/routeStyles";
-import { BOAT_KINDS, castOffTiles, legsByTarget, legsPath, mooringsPath, Nearby, nearbyPath, SEA_COLOURS, type BoatKind, type LegsFile,
-  type Mooring, type NearbyFile } from "../../map/insets/sea";
+import { BOAT_KINDS, castOffTiles, legsByTarget, legsPath, mooringsPath, SEA_COLOURS, type BoatKind, type LegsFile,
+  type Mooring } from "../../map/insets/sea";
 
 /** The sailing layers, as the page's URL names them; the layer control shows them as one entry, `sailing`. */
-export const SAILING_LAYERS = ["sea-areas", "boat-reach", "sea-wide", "moorings", "sea-nearby"] as const;
+export const SAILING_LAYERS = ["sea-areas", "boat-reach", "sea-wide", "moorings"] as const;
 /** The layer control's entry for them all, and the ones it turns on. */
 export const SAILING_ENTRY = "sailing";
 export const SAILING_DEFAULTS: readonly string[] = ["sea-areas", "moorings"];
@@ -44,9 +44,8 @@ function KindPicker({ kind, setKind, name }: { kind: BoatKind; setKind(kind: Boa
 
 /**
  * The plugin's sailing layer from the pinned routing release, as workbench layers: the sea by area, which boat
- * kinds fit each sea tile, which it is wide for, the moorings, and the moorings nearest each patch of sea. The
- * pyramids, a mooring's legs and cast-off tiles, and the nearby lines draw on the routing canvas (`options`); the
- * moorings are features. Clicking a mooring selects it; with the nearby layer on, clicking the sea picks its patch.
+ * kinds fit each sea tile, which it is wide for, and the moorings. The pyramids and a mooring's legs and cast-off
+ * tiles draw on the routing canvas (`options`); the moorings are features. Clicking a mooring selects it.
  */
 export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomedOut, focus }: {
   shown: readonly string[];
@@ -63,31 +62,24 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
 }) {
   const sailing = data?.manifest.sailing;
   const on = (id: typeof SAILING_LAYERS[number]) => shown.includes(id);
-  const mooringsOn = on("moorings"), nearbyOn = on("sea-nearby");
+  const mooringsOn = on("moorings");
   const [error, setError] = useState("");
   const [kind, setKind] = useState<BoatKind>("sloop");
 
-  // The moorings, for their layer and to name the nearby table's.
+  // The moorings, for their layer and to name their legs' targets.
   const [moorings, setMoorings] = useState<Mooring[]>();
   useEffect(() => {
-    if (!sailing || moorings || !(mooringsOn || nearbyOn)) return;
+    if (!sailing || moorings || !mooringsOn) return;
     data!.json<Mooring[]>(mooringsPath).then(setMoorings, reason => setError(message(reason)));
-  }, [data, sailing, mooringsOn, nearbyOn, moorings]);
-  const [nearby, setNearby] = useState<Nearby>();
-  useEffect(() => {
-    if (!sailing || nearby || !nearbyOn) return;
-    data!.json<NearbyFile>(nearbyPath).then(file => setNearby(new Nearby(file)), reason => setError(message(reason)));
-  }, [data, sailing, nearbyOn, nearby]);
+  }, [data, sailing, mooringsOn, moorings]);
 
-  // A click picks the mooring whose land or berth it is on (or next to); on the sea, the nearby layer's patch.
+  // A click picks the mooring whose land or berth it is on (or next to).
   const [mooring, setMooring] = useState<number>();
-  const [patch, setPatch] = useState<WorldPoint>();
   useEffect(() => {
     if (!inspected) return;
     const near = (p: [number, number, number]) => p[2] === inspected.plane && Math.max(Math.abs(p[0] - inspected.x), Math.abs(p[1] - inspected.y)) <= 1;
     const found = mooringsOn ? moorings?.find(each => near(each.land) || near(each.berth)) : undefined;
     if (found) setMooring(found.id);
-    else if (nearbyOn && inspected.plane === 0 && nearby && BOAT_KINDS.some(each => nearby.at(inspected.x, inspected.y, each).length)) setPatch(inspected);
   }, [inspected]);
 
   // The selected mooring's legs, loaded when it is picked.
@@ -104,7 +96,6 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
   const selectedMooring = mooringsOn ? moorings?.find(each => each.id === mooring) : undefined;
   const byTarget = useMemo(() => legs && selectedMooring && legs.from === selectedMooring.id ? legsByTarget(legs.legs, kind) : undefined,
     [legs, selectedMooring, kind]);
-  const nearbyIds = nearbyOn && nearby && patch ? nearby.at(patch.x, patch.y, kind) : undefined;
   const byId = useMemo(() => new Map(moorings?.map(each => [each.id, each])), [moorings]);
 
   const options = useMemo<Partial<RoutingOptions>>(() => {
@@ -115,12 +106,9 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
       sea.legs = byTarget ? [...byTarget.entries()].flatMap(([to, list]) => to === target ? list : list.slice(0, 1)) : undefined;
       sea.selectedTarget = target;
     }
-    if (nearbyIds && nearby && patch) {
-      sea.nearby = { bounds: nearby.patchOf(patch.x, patch.y), berths: nearbyIds.flatMap(id => byId.get(id) ? [[byId.get(id)!.berth[0], byId.get(id)!.berth[1]] as [number, number]] : []) };
-    }
     return { seaAreas: !!sailing && on("sea-areas"), boatReach: !!sailing && on("boat-reach"), seaWide: !!sailing && on("sea-wide"),
-      sea: sea.legs || sea.castOff || sea.nearby ? sea : undefined };
-  }, [sailing, shown.join(","), selectedMooring, kind, byTarget, target, nearbyIds?.join(","), patch, byId]);
+      sea: sea.legs || sea.castOff ? sea : undefined };
+  }, [sailing, shown.join(","), selectedMooring, kind, byTarget, target]);
 
   // Zoomed out, each mooring is a named dot; close in, its land tile, berth and docking box.
   const features = useMemo<MapFeature[]>(() => {
@@ -173,9 +161,6 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
           <span><span className="wb-key" style={{ borderColor: SEA_COLOURS.selected }} />picked target</span>
         </p>
       </> },
-    { id: "sea-nearby", label: "Nearby moorings", status: !nearby ? "Loading…" : !patch ? "Click the sea" : undefined,
-      title: `The moorings a boat kind reaches quickest from each ${sailing?.patch ?? 16}-tile patch of sea, which the plugin tries first; click the sea`,
-      options: sailing && !mooringsOn && <KindPicker kind={kind} setKind={setKind} name="nearby-kind" /> },
   ];
   const layers: MapLayerEntry[] = [{
     id: SAILING_ENTRY, label: "Sailing", swatch: sailing?.seaAreas.palette[0] ?? "#4fa3e0", on: SAILING_LAYERS.some(on), disabled: !!missing,
@@ -191,7 +176,7 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
   const areaNames = (bits: number) => (sailing?.areas ?? []).filter((_, i) => bits & (1 << i)).map(area => SEA_AREAS[area] || area);
   const targets = byTarget ? [...byTarget.entries()].sort((a, b) => a[1][0].ticks - b[1][0].ticks) : [];
   const castOff = selectedMooring && sailing ? castOffTiles(selectedMooring, kind, sailing.dockingRange).length : 0;
-  const panel = selectedMooring || nearbyIds ? <section className="wb-panel-body" aria-label="Sailing">
+  const panel = selectedMooring ? <section className="wb-panel-body" aria-label="Sailing">
     {selectedMooring && <div aria-label="Mooring">
       <h3><i className="wb-swatch" style={{ background: TONES.mooring }} />{selectedMooring.name} <small>mooring {selectedMooring.id}</small></h3>
       <dl className="wb-facts">
@@ -219,14 +204,6 @@ export function useSailingLayers({ shown, toggle, data, inspected, boxes, zoomed
             <li key={i}>{HEADINGS[heading] ?? heading} for {ticks} ticks{slowed ? " (slowed)" : ""}</li>)}</ol>}
         </li>)}</ul>
       </details>}
-    </div>}
-    {nearbyIds && patch && nearby && <div aria-label="Nearby moorings">
-      <h3>Patch {nearby.patchOf(patch.x, patch.y).slice(0, 2).join(" ")} <small>{nearby.file.patch} tiles a side</small></h3>
-      <p>The moorings a {kind} reaches quickest from here, which the plugin tries first:</p>
-      <ol className="wb-steps">{nearbyIds.map(id => <li key={id}>
-        <button type="button" className="wb-link" onClick={() => byId.get(id) && show(point(byId.get(id)!.berth), 20)}>{name(id)}</button>
-      </li>)}</ol>
-      {!nearbyIds.length && <p>None for a {kind}.</p>}
     </div>}
   </section> : null;
 

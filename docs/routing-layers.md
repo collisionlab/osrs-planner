@@ -54,7 +54,7 @@ Run `npm test`, `npm run build`, and `nix develop -c npm run e2e -- e2e/routing-
 ## Sailing layers
 
 A routing release built from a plugin with a sailing layer (Skretzo/shortest-path#1016; osrs-tiles
-`docs/routing-layers.md`, "Sailing") adds five more layers to the same control, each off by default and
+`docs/routing-layers.md`, "Sailing") adds four more layers to the same control, each off by default and
 kept in the URL like the others:
 
 - **Sea areas** (`sea-areas`): the plugin's sea at every zoom, open water or the restricted area a boat
@@ -70,12 +70,10 @@ kept in the URL like the others:
   options, outlines the tiles the boat can cast off from and draws the cheapest stored leg to every
   other mooring (dashed orange through a restricted area). The panel lists those legs, quickest first;
   picking one draws every variant of it (one per set of parts that changes the path) and lists its runs.
-- **Nearby moorings** (`sea-nearby`): click the sea to outline its patch and draw numbered lines to the
-  moorings the picked kind reaches quickest from it, the plugin's `nearby` table, which it tries first.
 
-The pyramids, legs, cast-off tiles and nearby lines draw on the routing canvas, so they move with insets
+The pyramids, legs and cast-off tiles draw on the routing canvas, so they move with insets
 like the partition layers; moorings are ordinary features. The files (`sailing/moorings.json`,
-`sailing/legs/<id>.json`, `sailing/nearby.json`) load the first time a layer needs them and are checked
+`sailing/legs/<id>.json`) load the first time a layer needs them and are checked
 against the manifest like every other file. A release without a sailing layer keeps the layers disabled
 with a note.
 

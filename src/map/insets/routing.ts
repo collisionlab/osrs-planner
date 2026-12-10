@@ -45,8 +45,6 @@ export interface SailingManifest {
   moorings: number;
   /** How far from its berth a boat may be along each axis to dock or cast off, in tiles. */
   dockingRange: number;
-  /** The side of a patch of sea in `sailing/nearby.json`, in tiles. */
-  patch: number;
   /** The fingerprint of what the plugin's sailing layer was built from. */
   inputs?: string;
   /** Each boat kind's stored leg count. */
@@ -121,7 +119,7 @@ export interface RoutingOptions {
   seaAreas?: boolean;
   boatReach?: boolean;
   seaWide?: boolean;
-  /** Legs, cast-off tiles and nearby moorings. */
+  /** Legs and cast-off tiles. */
   sea?: SeaDrawing;
 }
 
@@ -181,7 +179,7 @@ export function decodeRouting(bytes: ArrayBuffer): RoutingSquare {
   return { owners, status, boundaries, naturalSizes, crossings, edges: [] };
 }
 
-const FILE_PATH = /^(components\.json|crossings\.json|unreachable\.json|p[0-3]\/\d+\/\d+\.(bin|crossings\.json)|(components|blocked|sea-areas|boat-reach|sea-wide)\/(p[1-3]\/)?[3-8]\/\d+\/\d+\.png|sailing\/(moorings|nearby|legs\/\d+)\.json)$/;
+const FILE_PATH = /^(components\.json|crossings\.json|unreachable\.json|p[0-3]\/\d+\/\d+\.(bin|crossings\.json)|(components|blocked|sea-areas|boat-reach|sea-wide)\/(p[1-3]\/)?[3-8]\/\d+\/\d+\.png|sailing\/(moorings|legs\/\d+)\.json)$/;
 
 /** The manifest must be the one the pin names, for the pinned tiles, plugin and inputs. */
 export function validateRoutingManifest(manifest: RoutingManifest, pin: RoutingPin, tileVersion: string) {

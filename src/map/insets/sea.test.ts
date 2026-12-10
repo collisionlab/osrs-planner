@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { castOffTiles, legsByTarget, Nearby, type Leg, type Mooring } from "./sea";
+import { castOffTiles, legsByTarget, type Leg, type Mooring } from "./sea";
 
 const leg = (kind: Leg["kind"], to: number, cost: number, areas = 0): Leg =>
   ({ kind, to, ticks: cost / 4, areas, cost, heading: 0, corners: [0, 0, 0, 10], runs: [[8, 0, 5]] });
@@ -19,11 +19,4 @@ describe("sailing layer", () => {
     expect(byTarget.get(3)!.map(each => each.cost)).toEqual([40, 60]);
   });
 
-  it("finds a tile's patch and its nearby moorings by kind", () => {
-    const nearby = new Nearby({ patch: 16, kinds: ["raft", "skiff", "sloop"], patches: [[190, 187, [4], [4, 7], []]] });
-    expect(nearby.patchOf(3047, 3000)).toEqual([3040, 2992, 3055, 3007]);
-    expect(nearby.at(3047, 3000, "skiff")).toEqual([4, 7]);
-    expect(nearby.at(3047, 3000, "sloop")).toEqual([]);
-    expect(nearby.at(10, 10, "raft")).toEqual([]);
-  });
 });
