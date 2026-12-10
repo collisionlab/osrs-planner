@@ -1,6 +1,7 @@
 import type { WorldPoint } from "../../domain/contracts";
 import type { RoutePlan } from "../../domain/contracts";
 import type { MapFeature } from "../../map/insets/features";
+import type { BoatKind } from "../../map/insets/sea";
 import type { Revision } from "./transports";
 
 /**
@@ -24,6 +25,18 @@ export interface BenchmarkCase {
   expectedReachable: boolean;
   minimumLength?: number;
   expectedLength?: number;
+  /** The boat the account starts aboard, at sea on `start`; absent on foot. */
+  aboard?: BoatKind;
+}
+
+/** The boats a case's account declares (tooling's `Boats`). */
+export interface BenchmarkBoats {
+  owned: BoatKind[];
+  /** The parts for the restricted sea areas: none, the best its levels build, or all. */
+  fitted: "none" | "best_for_levels" | "all";
+  /** Tiles a tick. */
+  speed: number;
+  aboard?: BoatKind;
 }
 
 export interface BenchmarkIndex {
@@ -45,11 +58,13 @@ export interface BenchmarkRun {
   /** The scenario's own check: `passed` is null when it asserts nothing beyond reaching its target. */
   check: { passed: boolean | null; message: string | null };
   totalMs: number;
+  boats: BenchmarkBoats;
   phasesMs?: Record<string, number>;
   statesPopped?: number | null;
   /** Each step: x, y, plane, bank layer (0 carried, 1 banked). */
   path: [number, number, number, number][];
-  transports: { step: number; type: string; info?: string; object?: string; duration: number }[];
+  /** `boat` for a trip by boat, which may have no `info`: one from the boat the route starts aboard. */
+  transports: { step: number; type: string; info?: string; object?: string; boat?: BoatKind; duration: number }[];
   plan: RoutePlan;
 }
 
@@ -178,6 +193,15 @@ export function casesAt(cases: BenchmarkCase[], key: string): BenchmarkCase[] {
   if (role === "start" || role === "target") return cases.filter(c => tileKey(c[role]) === rest[0]);
   if (role === "line") return cases.filter(c => tileKey(c.start) === rest[0] && tileKey(c.target) === rest[1]);
   return [];
+}
+
+const FITTED = { none: "no parts for the restricted seas", best_for_levels: "the best parts its levels build", all: "every part" };
+
+/** The account's boats in words, or undefined for none. */
+export function boatsText(boats: BenchmarkBoats): string | undefined {
+  const kinds = [...boats.aboard ? [`aboard a ${boats.aboard}`] : [], ...boats.owned.length ? [boats.owned.join(", ")] : []];
+  if (!kinds.length) return undefined;
+  return `${kinds.join("; owns ")} · ${FITTED[boats.fitted] ?? boats.fitted} · ${boats.speed} tiles a tick`;
 }
 
 /** The case's expectation in words. */

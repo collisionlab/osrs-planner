@@ -4,8 +4,9 @@ import type { Coordinate } from "ol/coordinate";
 import type { WorldPoint } from "../../domain/contracts";
 import { contains, type Region } from "./geometry";
 import { mapToWorld, visibleBoxes, worldToMap } from "./projection";
-import { COMPONENT_ZOOMS, componentTilePath, squarePath, TILE_ORIGIN, visibleNegative, type RoutingCrossing, type RoutingData, type RoutingOverlay,
-  type RoutingSquare } from "./routing";
+import { boatReachTilePath, COMPONENT_ZOOMS, componentTilePath, seaAreaTilePath, seaWideTilePath, squarePath, TILE_ORIGIN, visibleNegative, type RoutingCrossing,
+  type RoutingData, type RoutingOverlay, type RoutingSquare } from "./routing";
+import { drawSea } from "./sea";
 
 // Magenta: no terrain style uses it, so the mask never reads as dirt or lava.
 const UNREACHABLE = "rgba(214,70,170,.5)";
@@ -189,10 +190,13 @@ export function routingLayer(map: OLMap, contexts: () => RoutingPlacement[]) {
       return context;
     });
     const options = overlay?.options;
-    if (!overlay || !options || !(options.components || options.separators || options.unreachable)) return element;
+    const squares = !!options && (options.components || options.separators || options.unreachable);
+    // The sea's layers, drawn at every zoom: they are the surface's, on plane 0.
+    const sailing = !!options && !!(options.seaAreas || options.boatReach || options.seaWide || options.sea);
+    if (!overlay || !options || !(squares || sailing)) return element;
     // Zoomed out, only the component colours: the squares' details would be millions of tiles.
     const detailed = resolution <= MAX_RESOLUTION;
-    if (!detailed && !options.components) return element;
+    if (!detailed && !options.components && !sailing) return element;
     for (const { shape, offset } of contexts()) {
       const box = visibleBoxes(frame.extent!, [{ plane: shape.plane, bounds: shape.bounds, offset }])[0];
       if (!box) continue;
@@ -208,7 +212,12 @@ export function routingLayer(map: OLMap, contexts: () => RoutingPlacement[]) {
         context.clearRect(0, 0, size[0], size[1]);
       }
       if (options.components) drawTints(tint, box, shape.plane, offset, resolution);
-      if (!detailed) {
+      const at = (x: number, y: number) => pixel(x, y, shape.plane, offset);
+      if (shape.plane === 0 && options.seaAreas) drawPyramid(ctx, overlay.data, seaAreaTilePath, box, 0, resolution, at);
+      if (shape.plane === 0 && options.boatReach) drawPyramid(ctx, overlay.data, boatReachTilePath, box, 0, resolution, at);
+      if (shape.plane === 0 && options.seaWide) drawPyramid(ctx, overlay.data, seaWideTilePath, box, 0, resolution, at);
+      if (!detailed || !squares) {
+        if (shape.plane === 0 && options.sea) drawSea(ctx, options.sea, box, resolution, at);
         ctx.restore();
         tint.restore();
         continue;
@@ -235,6 +244,7 @@ export function routingLayer(map: OLMap, contexts: () => RoutingPlacement[]) {
       ctx.lineWidth = 1.5;
       borders.forEach(lines => stroke(ctx, lines, shape.plane, offset));
       if (options.separators && resolution <= SEPARATOR_RESOLUTION) drawSeparators(ctx, edges.values(), offset, resolution);
+      if (shape.plane === 0 && options.sea) drawSea(ctx, options.sea, box, resolution, at);
       ctx.restore();
       tint.restore();
     }

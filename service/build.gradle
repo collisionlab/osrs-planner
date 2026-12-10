@@ -25,10 +25,20 @@ dependencies {
 
 // The location invariants walk the plugin's natural walking areas, which only its routing-component
 // builder computes; the plugin keeps that builder in its test sources, so compile it in as tooling does.
+// Since plugin #1016 the builder's queue, and the node graph its empty value comes from, are in its test sources too;
+// a file its main sources still hold is skipped, so no pin compiles a class twice.
 compileJava.source fileTree(
     dir: rootProject.file('tooling/shortest-path/src/test/java'),
-    include: 'shortestpath/pathfinder/astar/RoutingStaticBuilder.java'
-)
+    includes: [
+        'shortestpath/pathfinder/astar/RoutingStaticBuilder.java',
+        'shortestpath/pathfinder/IntDeque.java',
+        'shortestpath/pathfinder/NodeGraph.java',
+        'shortestpath/pathfinder/AbstractNodeKind.java',
+    ]
+).matching {
+    exclude { element -> !element.directory
+        && rootProject.file('tooling/shortest-path/src/main/java/' + element.relativePath.pathString).exists() }
+}
 
 application {
     applicationName = 'osrs-planner'

@@ -86,6 +86,10 @@ describe("production routing sidecar", () => {
     expect(() => validateRoutingManifest({ ...manifest(), files: { "components.json": hash, "components/9/1/1.png": hash } }, pin, pin.tileVersion)).toThrow(/file index/);
     expect(() => validateRoutingManifest({ ...manifest(), plugin: { repository: "Skretzo/shortest-path", revision: "other" } }, pin, pin.tileVersion)).toThrow();
     expect(() => validateRoutingManifest({ ...manifest(), files: { "components.json": hash, "../secret": hash } }, pin, pin.tileVersion)).toThrow();
+    // A release with a sailing layer: the three sea pyramids, the moorings, each mooring's legs
+    expect(() => validateRoutingManifest({ ...manifest(), files: { "components.json": hash, "sea-areas/3/0/1.png": hash, "boat-reach/8/12/30.png": hash,
+      "sea-wide/8/12/30.png": hash, "sailing/moorings.json": hash, "sailing/legs/12.json": hash } }, pin, pin.tileVersion)).not.toThrow();
+    expect(() => validateRoutingManifest({ ...manifest(), files: { "components.json": hash, "sailing/legs/../x.json": hash } }, pin, pin.tileVersion)).toThrow(/file index/);
   });
 
   it("tells unreachable, expanse, retained, non-walkable and missing collision apart", () => {

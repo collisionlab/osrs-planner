@@ -1,10 +1,12 @@
-import type { BankSegment, RoutePlan, TravelSegment, WalkSegment, WorldPoint } from "../../domain/contracts";
+import type { BankSegment, RoutePlan, SailSegment, TravelSegment, WalkSegment, WorldPoint } from "../../domain/contracts";
 
 export type RegionId = string;
 
 export type SectionStep =
   | { segmentIndex: number; kind: "walk"; source: WalkSegment; path: WorldPoint[] }
   | { segmentIndex: number; kind: "teleport" | "transport"; source: TravelSegment }
+  /** A stretch aboard: the boat's tiles, cut where they leave the area like a walk. */
+  | { segmentIndex: number; kind: "sail"; source: SailSegment; path: WorldPoint[] }
   | { segmentIndex: number; kind: "bank"; source: BankSegment };
 
 export interface RouteSection {
@@ -41,13 +43,14 @@ export function decomposeRoute(route: RoutePlan, classify: (point: WorldPoint) =
   };
 
   route.segments.forEach((segment, segmentIndex) => {
-    if (segment.kind === "walk") {
+    if (segment.kind === "walk" || segment.kind === "sail") {
       let run: WorldPoint[] = [];
       let runRegion: RegionId | undefined;
       let runPlane: number | undefined;
       const flush = () => {
         if (runRegion !== undefined && runPlane !== undefined && run.length) {
-          section(runRegion, runPlane).steps.push({ segmentIndex, kind: "walk", source: segment, path: run });
+          section(runRegion, runPlane).steps.push(segment.kind === "sail"
+            ? { segmentIndex, kind: "sail", source: segment, path: run } : { segmentIndex, kind: "walk", source: segment, path: run });
         }
       };
       segment.path.forEach(point => {

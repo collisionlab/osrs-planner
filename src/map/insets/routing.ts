@@ -1,4 +1,5 @@
 import type { WorldPoint } from "../../domain/contracts";
+import type { SeaDrawing } from "./sea";
 
 /**
  * The production routing graph as osrs-tiles publishes it (`docs/routing-layers.md` there): which
@@ -32,7 +33,30 @@ export interface RoutingManifest {
   expanses: { minimumTiles: number; tileCount: number };
   /** Component colours as hex RGB, which components.json's `colour` indexes and components/ draws. */
   componentPalette: string[];
+  /** The plugin's sailing layer (`sea-areas/`, `boat-reach/`, `sea-wide/`, `sailing/`); only in releases of a plugin with one. */
+  sailing?: SailingManifest;
   files: Record<string, string>;
+}
+
+/** A pyramid's classes and their colours as hex RGB, in the same order. */
+export interface PyramidClasses { classes: string[]; palette: string[] }
+
+export interface SailingManifest {
+  moorings: number;
+  /** How far from its berth a boat may be along each axis to dock or cast off, in tiles. */
+  dockingRange: number;
+  /** The fingerprint of what the plugin's sailing layer was built from. */
+  inputs?: string;
+  /** Each boat kind's stored leg count. */
+  legs: Record<string, number>;
+  /** The restricted areas in the plugin's order: a leg's `areas` bit i is areas[i]. */
+  areas: string[];
+  /** `open`, then the restricted areas. */
+  seaAreas: PyramidClasses;
+  /** Class i is the set of kinds with bit set i (raft 1, skiff 2, sloop 4); `none` for sea no kind can be on. */
+  boatReach: PyramidClasses;
+  /** The kinds each sea tile is wide for (no hull check on a move over it), classed like boatReach. */
+  seaWide: PyramidClasses;
 }
 
 export interface RoutingComponent {
@@ -91,6 +115,12 @@ export interface RoutingOptions {
   minimumSize: number;
   selectedComponent?: number;
   selectedCrossing?: RoutingCrossing;
+  /** The sea by area, which boat kinds fit each sea tile, and which it is wide for (releases with sailing). */
+  seaAreas?: boolean;
+  boatReach?: boolean;
+  seaWide?: boolean;
+  /** Legs and cast-off tiles. */
+  sea?: SeaDrawing;
 }
 
 export interface RoutingOverlay { data: RoutingData; options: RoutingOptions }
@@ -109,6 +139,10 @@ export const TILE_ORIGIN = { x: 15, y: 19 } as const;
 export const componentTilePath = (plane: number, z: number, c: number, r: number) => `components/${plane ? `p${plane}/` : ""}${z}/${c}/${r}.png`;
 /** Blocked ground's pyramid, in the same layout (not in releases before it). */
 export const blockedTilePath = (plane: number, z: number, c: number, r: number) => `blocked/${plane ? `p${plane}/` : ""}${z}/${c}/${r}.png`;
+/** The sea by area, and which boat kinds fit each sea tile, in the same layout (only in releases with sailing). */
+export const seaAreaTilePath = (plane: number, z: number, c: number, r: number) => `sea-areas/${plane ? `p${plane}/` : ""}${z}/${c}/${r}.png`;
+export const boatReachTilePath = (plane: number, z: number, c: number, r: number) => `boat-reach/${plane ? `p${plane}/` : ""}${z}/${c}/${r}.png`;
+export const seaWideTilePath = (plane: number, z: number, c: number, r: number) => `sea-wide/${plane ? `p${plane}/` : ""}${z}/${c}/${r}.png`;
 
 export const squarePath = ({ x, y, plane }: WorldPoint) => `p${plane}/${x >> 6}/${y >> 6}.bin`;
 export const localTile = ({ x, y }: WorldPoint) => (y & 63) * 64 + (x & 63);
@@ -145,7 +179,7 @@ export function decodeRouting(bytes: ArrayBuffer): RoutingSquare {
   return { owners, status, boundaries, naturalSizes, crossings, edges: [] };
 }
 
-const FILE_PATH = /^(components\.json|crossings\.json|unreachable\.json|p[0-3]\/\d+\/\d+\.(bin|crossings\.json)|(components|blocked)\/(p[1-3]\/)?[3-8]\/\d+\/\d+\.png)$/;
+const FILE_PATH = /^(components\.json|crossings\.json|unreachable\.json|p[0-3]\/\d+\/\d+\.(bin|crossings\.json)|(components|blocked|sea-areas|boat-reach|sea-wide)\/(p[1-3]\/)?[3-8]\/\d+\/\d+\.png|sailing\/(moorings|legs\/\d+)\.json)$/;
 
 /** The manifest must be the one the pin names, for the pinned tiles, plugin and inputs. */
 export function validateRoutingManifest(manifest: RoutingManifest, pin: RoutingPin, tileVersion: string) {
@@ -181,6 +215,7 @@ export class RoutingData {
   private readonly listeners = new Set<() => void>();
   private active = 0;
   private components?: Promise<Map<number, RoutingComponent>>;
+  private readonly documents = new Map<string, Promise<unknown>>();
   private readonly tiles = new Map<string, ImageBitmap>();
   error?: string;
 
@@ -290,6 +325,18 @@ export class RoutingData {
   async unreached(): Promise<UnreachedArea[] | undefined> {
     if (!this.manifest.files["unreachable.json"]) return undefined;
     return JSON.parse(new TextDecoder().decode(await this.file("unreachable.json"))) as UnreachedArea[];
+  }
+
+  /** A JSON file of the release, checked like every file, fetched once. */
+  json<T>(path: string): Promise<T> {
+    let document = this.documents.get(path);
+    if (!document) {
+      document = this.file(path).then(bytes => JSON.parse(new TextDecoder().decode(bytes)));
+      // A failed fetch can be asked for again.
+      document.catch(() => this.documents.delete(path));
+      this.documents.set(path, document);
+    }
+    return document as Promise<T>;
   }
 
   /** What the release says about a tile, each case said separately. */

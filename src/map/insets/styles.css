@@ -20,6 +20,7 @@
 .inset-endpoint { position: relative; width: 0; height: 0; color: var(--cyan, #77e2d4); pointer-events: none; }
 .inset-endpoint.destination { color: var(--orange, #ffae47); }
 .inset-endpoint.landing { color: #d7a6ff; }
+.inset-endpoint.board, .inset-endpoint.dock { color: #4aa3ff; }
 .inset-endpoint.bank { color: #f2cc4d; }
 .inset-endpoint-tile { position: absolute; left: calc(var(--endpoint-px, 10px) / -2); top: calc(var(--endpoint-px, 10px) / -2); width: var(--endpoint-px, 10px); height: var(--endpoint-px, 10px); box-sizing: border-box; border: 2px solid currentColor; background: color-mix(in srgb, currentColor 22%, transparent); box-shadow: 0 0 0 1px var(--ink, #141914), inset 0 0 0 1px var(--ink, #141914); }
 /* The tag's background is the marker colour (currentColor), so its letter is painted in ink. */

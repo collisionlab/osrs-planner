@@ -6,7 +6,7 @@ import { LayerControl, type MapLayerEntry } from "../../map/insets/LayerControl"
 import { insetPin, mapLayers, savedStyle, saveStyle, type MapLayer, type MapStyle } from "../../map/layers";
 import type { WorldBox } from "../../map/insets/projection";
 import { TONES } from "../../map/insets/routeStyles";
-import { caseKey, casesAt, counts, coverageFeatures, COVERAGE_LAYERS, DEFAULT_COVERAGE, expectation, filterCases, loadBenchmarks,
+import { boatsText, caseKey, casesAt, counts, coverageFeatures, COVERAGE_LAYERS, DEFAULT_COVERAGE, expectation, filterCases, loadBenchmarks,
   readBenchmarkState, runBenchmark, worldPoint, writeBenchmarkState, type BenchmarkCase, type BenchmarkIndex, type BenchmarkRun,
   type BenchmarkState } from "./benchmarks";
 import { readLayerSettings, writeLayerSettings, type LayerSettings } from "./transports";
@@ -24,7 +24,7 @@ const LISTED = 300;
 function CaseButton({ c, selected, onSelect }: { c: BenchmarkCase; selected: boolean; onSelect(): void }) {
   return <button type="button" aria-current={selected} onClick={onSelect}>
     <span className="wb-unit-title">{c.name}</span>
-    <span className="wb-unit-meta">{c.description && c.description !== c.name ? `${c.description} · ` : ""}{c.profile} · {expectation(c)}</span>
+    <span className="wb-unit-meta">{c.description && c.description !== c.name ? `${c.description} · ` : ""}{c.profile}{c.aboard && ` · aboard a ${c.aboard}`} · {expectation(c)}</span>
   </button>;
 }
 
@@ -42,8 +42,9 @@ function RunPanel({ c, run, error, onShow }: { c: BenchmarkCase; run?: Benchmark
     <h2>{run && <Verdict run={run} />}{c.name} <small>{c.suite}</small></h2>
     {c.description && c.description !== c.name && <p>{c.description}</p>}
     <dl className="wb-facts">
-      <dt>Route</dt><dd className="wb-mono">{tile(worldPoint(c.start))} → {tile(worldPoint(c.target))}{!c.allowTransports && " · walking only"}</dd>
+      <dt>Route</dt><dd className="wb-mono">{tile(worldPoint(c.start))} → {tile(worldPoint(c.target))}{!c.allowTransports && " · walking only"}{c.aboard && ` · starts aboard a ${c.aboard}`}</dd>
       <dt>Account</dt><dd>{c.profile}{c.tiers.length ? <span className="wb-note"> · tiers {c.tiers.join(", ")}</span> : null}</dd>
+      {run && boatsText(run.boats) && <><dt>Boats</dt><dd>{boatsText(run.boats)}</dd></>}
       <dt>Expected</dt><dd>{expectation(c)}</dd>
       {error ? <><dt>Run</dt><dd className="wb-warning" role="alert">{error}</dd></>
         : !run ? <><dt>Run</dt><dd role="status">Running…</dd></>
@@ -56,7 +57,7 @@ function RunPanel({ c, run, error, onShow }: { c: BenchmarkCase; run?: Benchmark
               <div className="wb-details">{phases.map(([name, ms]) => <span key={name}><b>{name}</b> {ms} ms</span>)}</div></details>}</dd>
           <dt>Transports</dt><dd>{run.transports.length ? <ol className="wb-steps">{run.transports.map(used =>
             <li key={used.step}><button type="button" className="wb-tile" title="Show on the map"
-              onClick={() => { const [x, y, plane] = run.path[used.step]; onShow({ x, y, plane }); }}>{used.info || used.object || used.type}</button>
+              onClick={() => { const [x, y, plane] = run.path[used.step]; onShow({ x, y, plane }); }}>{used.info || used.object || (used.boat ? `Sail ${used.boat}` : used.type)}</button>
               <span className="wb-note"> {used.type.toLowerCase().replace(/_/g, " ")} · {used.duration} ticks</span></li>)}</ol> : "none"}</dd>
         </>}
     </dl>

@@ -83,6 +83,24 @@ public final class RouteApi {
         public List<Capability> requirements = new ArrayList<>();
     }
 
+    /**
+     * A stretch aboard one of the player's boats: from the mooring boarded at (or the boat the route starts on), over
+     * the boat's tile after each move, to the mooring docked at (or the target at sea).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static final class SailSegment {
+        public String kind = "sail";
+        public String transportId;
+        public String name;
+        /** The kind of boat sailed ({@code raft}, {@code skiff}, {@code sloop}); absent when the plugin doesn't say. */
+        public String boat;
+        public WorldPoint from;
+        public WorldPoint to;
+        public List<WorldPoint> path;
+        public int costTicks;
+        public List<Capability> requirements = new ArrayList<>();
+    }
+
     public static final class BankSegment {
         public String kind = "bank";
         public WorldPoint location;

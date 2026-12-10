@@ -1,6 +1,7 @@
 export type {
   AccountV1 as Account,
   BankSegment,
+  Boats,
   Capability,
   Catalog,
   House,
@@ -10,6 +11,7 @@ export type {
   Preset,
   RoutePlan,
   RouteRequest,
+  SailSegment,
   Setting,
   Settings,
   TravelSegment,

@@ -72,6 +72,22 @@ class BenchmarksTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void aCaseStartingAboardSaysWhichBoatAndSails() throws Exception {
+        Map<String, Object> aboard = scenarios().stream().filter(s -> s.get("name").equals("sailing-natural-0066/maxed"))
+            .findFirst().orElseThrow();
+        assertEquals("sloop", aboard.get("aboard"));
+        assertFalse(scenarios().stream().filter(s -> s.get("name").equals("gps-natural-0001/maxed"))
+            .findFirst().orElseThrow().containsKey("aboard"));
+        Map<String, Object> run = benchmarks.run("canonical", "sailing-natural-0066/maxed").get();
+        assertEquals("sloop", ((Map<String, Object>) run.get("boats")).get("aboard"));
+        assertEquals(true, run.get("reached"));
+        shortestpath.routeapi.RouteApi.RoutePlan plan = (shortestpath.routeapi.RouteApi.RoutePlan) run.get("plan");
+        assertTrue(plan.segments.stream().anyMatch(segment -> segment instanceof shortestpath.routeapi.RouteApi.SailSegment),
+            "a sail segment");
+    }
+
+    @Test
     void anUnknownCaseIsNotFound() {
         assertThrows(Reviews.NotFound.class, () -> benchmarks.run("canonical", "no such case"));
         assertThrows(Reviews.NotFound.class, () -> benchmarks.run("no-suite", "x"));

@@ -37,7 +37,7 @@ import { edgeLinks, featurePoints, featuresOf, keysHit, type FeatureOverlay, typ
 import { visibleBoxes, type WorldBox } from "./projection";
 
 export function segmentPoints(segment: NonNullable<OsrsMapProps["route"]>["segments"][number]): WorldPoint[] {
-  return segment.kind === "walk" ? segment.path : segment.kind === "bank" ? [segment.location] : [segment.from, segment.to];
+  return segment.kind === "walk" || segment.kind === "sail" ? segment.path : segment.kind === "bank" ? [segment.location] : [segment.from, segment.to];
 }
 
 /** Hit-test topmost translated masks before converting display coordinates back to world tiles. */
@@ -183,7 +183,7 @@ export function createComposition(target: HTMLElement, releaseAssets: InsetAsset
     if (step.kind === "bank") addPoint(step.source.location, "bank", step.segmentIndex);
     else if (step.kind === "walk" && step.path.length === 1) addPoint(step.path[0], "walk", step.segmentIndex);
     else {
-      const coordinates = step.kind === "walk" ? step.path.map(projected) : [projected(step.source.from), projected(step.source.to)];
+      const coordinates = step.kind === "walk" || step.kind === "sail" ? step.path.map(projected) : [projected(step.source.from), projected(step.source.to)];
       const feature = new Feature(new LineString(coordinates));
       feature.setProperties({ role: step.kind, segmentIndex: step.segmentIndex });
       routeSource.addFeature(feature); owned.add(section.regionId, feature);
@@ -197,6 +197,18 @@ export function createComposition(target: HTMLElement, releaseAssets: InsetAsset
   }
   if (start) addPoint(start.coordinate, "start");
   if (destination) addPoint(destination.coordinate, "destination");
+  // Where a stretch aboard boards and docks.
+  route?.segments.forEach((segment, segmentIndex) => {
+    if (segment.kind !== "sail") return;
+    for (const [role, point, title] of [["board", segment.from, `${segment.name}: board`], ["dock", segment.to, `${segment.name}: ${segment.name === "Sail" ? "end" : "dock"}`]] as const) {
+      if (hidden.has(classify(point))) continue;
+      const feature = new Feature(new Point(projected(point)));
+      feature.setProperties({ role, segmentIndex });
+      routeSource.addFeature(feature); owned.add(classify(point), feature);
+      const marker = routeMarkerOverlay(feature, role, title);
+      map.addOverlay(marker.overlay); cleanup.push(marker.dispose);
+    }
+  });
   route?.segments.forEach((segment, segmentIndex) => {
     if (segment.kind !== "teleport" || hidden.has(classify(segment.to))) return;
     const feature = new Feature(new Point(projected(segment.to)));

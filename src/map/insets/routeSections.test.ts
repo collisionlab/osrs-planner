@@ -70,4 +70,14 @@ describe("route decomposition", () => {
     expect(result.sections.every(section => section.steps.filter(step => step.kind === "walk")
       .every(step => step.path.every(point => point.plane === section.plane)))).toBe(true);
   });
+
+  it("draws a stretch aboard along the boat's tiles", () => {
+    const tile = (x: number, y: number): WorldPoint => ({ x, y, plane: 0 });
+    const sailed: RoutePlan = { ...route, segments: [{ kind: "sail", transportId: "SAILING:1:2", name: "Sail to Dognose Island", from: tile(3069, 2986),
+      to: tile(3060, 2638), path: [tile(3069, 2986), tile(3078, 2979), tile(3078, 2976), tile(3060, 2638)], costTicks: 22, requirements: [] }] };
+    const steps = decomposeRoute(sailed, regionFor).sections.flatMap(section => section.steps);
+    expect(steps).toHaveLength(1);
+    expect(steps[0].kind).toBe("sail");
+    expect(steps[0].kind === "sail" && steps[0].path).toHaveLength(4);
+  });
 });

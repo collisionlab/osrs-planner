@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -14,11 +15,13 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntFunction;
 import shortestpath.WorldPointUtil;
+import shortestpath.accounts.Boats;
 import shortestpath.pathfinder.AStarPathfinder;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.astar.RoutingStatic;
+import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.routeapi.RouteApi;
 import shortestpath.routeapi.RoutePlans;
 import shortestpath.scenarios.Observation;
@@ -118,7 +121,23 @@ public final class Benchmarks {
         entry.put("expectedReachable", scenario.isExpectedReachable());
         scenario.getMinimumLength().ifPresent(length -> entry.put("minimumLength", length));
         scenario.getExpectedLength().ifPresent(length -> entry.put("expectedLength", length));
+        Boats boats = scenario.setup().account.boats();
+        if (boats.aboard() != null) entry.put("aboard", name(boats.aboard()));
         return entry;
+    }
+
+    /** The account's boats, as the run declares them: {@code {owned, fitted, speed, aboard?}}. */
+    static Map<String, Object> boats(Boats boats) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("owned", boats.owned().stream().map(Benchmarks::name).toArray());
+        body.put("fitted", name(boats.fitted()));
+        body.put("speed", boats.speed());
+        if (boats.aboard() != null) body.put("aboard", name(boats.aboard()));
+        return body;
+    }
+
+    private static String name(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
     }
 
     /** The benchmark cases: {@code {suites: [{name, scenarios}], scenarios: [{suite, name, category, ...}]}}. */
@@ -174,6 +193,7 @@ public final class Benchmarks {
         verdict.put("message", check.message);
         body.put("check", verdict);
         body.put("totalMs", millis(observation.getTotalNanos()));
+        body.put("boats", boats(scenario.setup().account.boats()));
         AStarPathfinder search = observation.getAStar();
         if (search != null) {
             Map<String, Object> phases = new LinkedHashMap<>();
@@ -201,6 +221,10 @@ public final class Benchmarks {
                 used.put("type", transport.getType().name());
                 if (transport.getDisplayInfo() != null) used.put("info", transport.getDisplayInfo());
                 if (transport.getObjectInfo() != null) used.put("object", transport.getObjectInfo());
+                if (transport.getSailing() != null) {
+                    SailingVessel.Kind kind = SailingVessel.Kind.ofGameType(transport.getSailing().getBoatType());
+                    if (kind != null) used.put("boat", name(kind));
+                }
                 used.put("duration", transport.getDuration());
                 transports.add(used);
             }

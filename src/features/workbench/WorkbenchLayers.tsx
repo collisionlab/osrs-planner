@@ -11,6 +11,7 @@ import { TONES } from "../../map/insets/routeStyles";
 import { bankFeatures, bankKey, bankOf, loadBanks, type Bank, type Banks } from "./banks";
 import { useRoutingLayers } from "./RoutingPanel";
 import { Named, useGameNames } from "./gameNames";
+import { SAILING_DEFAULTS, SAILING_ENTRY, SAILING_LAYERS, useSailingLayers } from "./SailingLayers";
 import { FAMILIES, loadDetail, loadMeta, loadNetworks, loadView, networkKey, sourceUrl, toneOf, toneOfType, TRANSPORTS_MAX_RESOLUTION, typeName,
   readLayerSettings, viewOverlay, WORKBENCH_LAYERS, writeLayerSettings, type LayerSettings, type TransportDetail, type TransportMeta, type TransportNetwork, type TransportSummary, type TransportView } from "./transports";
 
@@ -173,13 +174,15 @@ export function useWorkbenchLayers({ settings, update, defaults, overlay: page, 
 
   // Collision everywhere in view; the routing release also holds blocked ground's pyramid, for collision zoomed out.
   const collision = useMemo(() => new CollisionMap(releaseTiles(tiles.base, tiles.version)), []);
-  const routing = useRoutingLayers(inspected, focus, shown, collisionOn);
+  const routing = useRoutingLayers(inspected, focus, shown, collisionOn || SAILING_LAYERS.some(id => shown.includes(id)));
+  const sailing = useSailingLayers({ shown, toggle: (id, on) => toggle(id, on), data: routing.data, inspected, boxes, zoomedOut, focus });
 
   // An item of a layer clicked on a page other than the explorer: described under the map.
   const [picked, setPicked] = useState<{ key: string; transport?: TransportDetail; bank?: Bank; network?: TransportNetwork }>();
   const [pickError, setPickError] = useState("");
   /** The layers' items under a click: true when one was picked. */
   const pick = (keys: string[]) => {
+    if (sailing.pick(keys)) { setPicked(undefined); return true; }
     const bank = keys.map(key => bankOf(banks?.banks, key)).find(Boolean);
     const transport = keys.find(key => !key.includes(":") && view?.transports.some(summary => summary.id === key));
     const network = placedNetworks.find(each => keys.includes(networkKey(each.id)));
@@ -209,14 +212,14 @@ export function useWorkbenchLayers({ settings, update, defaults, overlay: page, 
     const banked = banksOn && banks && boxes && !zoomedOut ? bankFeatures(banks.banks, boxes) : [];
     return {
       ...page,
-      features: [...banked, ...drawn.features, ...page?.features || []],
+      features: [...sailing.features, ...banked, ...drawn.features, ...page?.features || []],
       anchors: [...page?.anchors || [], ...drawn.anchors],
-      selected: picked?.key ?? drawn.selected ?? selection?.bank ?? page?.selected,
+      selected: picked?.key ?? sailing.selected ?? drawn.selected ?? selection?.bank ?? page?.selected,
       collision: collisionOn ? collision : undefined, collisionEverywhere: collisionOn, collisionTiles: routing.data,
-      routing: routing.overlay,
+      routing: routing.overlay && { ...routing.overlay, options: { ...routing.overlay.options, ...sailing.options } },
     };
   }, [page, view, selection, viewBoxes, boxes, zoomedOut, banksOn, banks, transportsOn, networksOn, placedNetworks, typesKey, collisionOn, collision,
-    routing.data, routing.overlay, picked?.key]);
+    routing.data, routing.overlay, picked?.key, sailing.features, sailing.options, sailing.selected]);
 
   // The transport types, by family and one by one; they apply to the networks too.
   const shownTypes = new Set(settings.types ?? meta?.types.map(type => type.type) ?? []);
@@ -270,13 +273,18 @@ export function useWorkbenchLayers({ settings, update, defaults, overlay: page, 
         <span className="wb-key blocked" /> blocked <span className="wb-key wall" /> wall or door <span className="wb-key object" /> closed by an object
       </p> },
     ...routing.layers,
+    ...sailing.layers,
   ];
   const toggle = (id: string, on: boolean) => {
-    const next = toggleLayer(shown, id, on, WORKBENCH_LAYERS);
+    // The sailing entry turns its usual layers on, and all of them off
+    const next = id !== SAILING_ENTRY ? toggleLayer(shown, id, on, WORKBENCH_LAYERS)
+      : WORKBENCH_LAYERS.filter(other => (SAILING_LAYERS as readonly string[]).includes(other) ? on && SAILING_DEFAULTS.includes(other) : shown.includes(other));
     const same = next.length === defaults.length && next.every(layer => defaults.includes(layer));
     update({ ...settings, layers: same ? undefined : next });
   };
 
-  return { layers, toggle, overlay, onView, moveHub, pick, clearPick: () => setPicked(undefined), panel, routing, collision,
+  // The sailing layers' selection shows with the routing layers', where every page puts them.
+  const routingPanel = routing.panel || sailing.panel ? <>{routing.panel}{sailing.panel}</> : null;
+  return { layers, toggle, overlay, onView, moveHub, pick, clearPick: () => setPicked(undefined), panel, routing: { ...routing, panel: routingPanel }, collision,
     view, viewBoxes, boxes, zoomedOut, loading, networks: placedNetworks, banks, meta, transportsOn };
 }

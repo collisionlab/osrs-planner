@@ -24,7 +24,7 @@ public class CatalogTest {
         assertEquals("Varrock / Grand Exchange", catalog.portals.stream()
             .filter(option -> option.id.equals("Varrock Portal")).findFirst().orElseThrow().name);
         assertEquals("Respawn", catalog.portals.stream()
-            .filter(option -> option.id.equals("Respawn Portal (Lumbridge)")).findFirst().orElseThrow().name);
+            .filter(option -> option.id.equals("Respawn Portal: Lumbridge")).findFirst().orElseThrow().name);
     }
 
     @Test

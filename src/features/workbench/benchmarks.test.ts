@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casesAt, counts, coverageFeatures, expectation, filterCases, readBenchmarkState, writeBenchmarkState, type BenchmarkCase } from "./benchmarks";
+import { boatsText, casesAt, counts, coverageFeatures, expectation, filterCases, readBenchmarkState, writeBenchmarkState, type BenchmarkCase } from "./benchmarks";
 
 const c = (over: Partial<BenchmarkCase>): BenchmarkCase => ({ suite: "canonical", name: "route-0001/early", category: "route", profile: "early",
   tiers: ["standard"], start: [3200, 3200, 0], target: [3300, 3300, 0], allowTransports: true, expectedReachable: true, ...over });
@@ -48,5 +48,13 @@ describe("benchmark cases", () => {
   it("says what a case expects", () => {
     expect(expectation(cases[3])).toBe("reachable, at least 40 steps");
     expect(expectation(c({ expectedReachable: false }))).toBe("unreachable");
+  });
+
+  it("says what boats a case's account has", () => {
+    expect(boatsText({ owned: [], fitted: "none", speed: 2 })).toBeUndefined();
+    expect(boatsText({ owned: ["raft", "skiff", "sloop"], fitted: "best_for_levels", speed: 2.5 }))
+      .toBe("raft, skiff, sloop · the best parts its levels build · 2.5 tiles a tick");
+    expect(boatsText({ owned: ["raft"], fitted: "all", speed: 3, aboard: "sloop" }))
+      .toBe("aboard a sloop; owns raft · every part · 3 tiles a tick");
   });
 });
