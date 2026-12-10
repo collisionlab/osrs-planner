@@ -98,13 +98,15 @@ public class RoutePlansTest {
     @Test
     public void startsATripOnTheBoatTheRouteStartsAboard() {
         int boat = tile(3040, 2990), docked = tile(3061, 3000);
-        Transport trip = sailing(boat, docked, "Sail skiff to Port Sarim", 30);
+        // Unlabelled, as the plugin leaves a trip from the boat the route starts aboard
+        Transport trip = sailing(boat, docked, null, 30);
         RouteApi.RoutePlan plan = plan(List.of(PathStep.sailing(boat, BankVisitState.CARRIED),
             PathStep.sailing(tile(3050, 2995), BankVisitState.CARRIED), new PathStep(docked, BankVisitState.CARRIED, trip),
             new PathStep(tile(3062, 3000), BankVisitState.CARRIED)), 31);
 
         assertEquals(List.of("sail", "walk"), kinds(plan));
         RouteApi.SailSegment sail = (RouteApi.SailSegment) plan.segments.get(0);
+        assertEquals("Sail skiff", sail.name);
         assertEquals(3040, sail.from.x);
         assertEquals(3061, sail.to.x);
         assertEquals(3, sail.path.size());

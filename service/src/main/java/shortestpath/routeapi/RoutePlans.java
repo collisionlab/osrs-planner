@@ -181,8 +181,10 @@ public final class RoutePlans {
         sail.path = tiles;
         boolean wholeRoute = first == 1 && docked == null && last == path.size() - 1;
         sail.costTicks = trip != null ? Math.max(0, trip.getDuration()) : wholeRoute ? pathCost : 0;
-        sail.name = trip != null && trip.getDisplayInfo() != null && !trip.getDisplayInfo().isEmpty() ? trip.getDisplayInfo() : "Sail";
         sail.boat = trip != null && trip.getSailing() != null ? boatName(trip.getSailing().getBoatType()) : null;
+        // A trip from the boat the route starts aboard has no label in the plugin: there is nothing to do at its start
+        sail.name = trip != null && trip.getDisplayInfo() != null && !trip.getDisplayInfo().isEmpty() ? trip.getDisplayInfo()
+            : sail.boat != null ? "Sail " + sail.boat : "Sail";
         sail.transportId = "SAILING:" + boarded.getPackedPosition() + ':' + end;
         if (trip != null) {
             sail.requirements = requirements(trip, itemName);
