@@ -7,7 +7,7 @@
     "blueprint"
   ],
   "insets": {
-    "version": "6fdaf568c4b1b3cc992393b3",
+    "version": "b63fe0671afb9d07dbeb2aa4",
     "tileVersion": "2796-0d50bab72b3d"
   },
   "routingLayers": {
@@ -17,6 +17,6 @@
     "transportSha256": "f5a4511bd3b56ad4270b7d6065283ade1593bda45e65396c7f968683bae68ef6",
     "separatorSha256": "3dd1e599b8edbcc487f3ea09553b206a6d78e21aa2685e81d1a652ea95274ce0",
     "pluginRevision": "92423385df5deb7fe4cb8449fb07f7c35b72c666",
-    "generatorSha256": "7ea1ba50e1a35d326a713adb3505404ac6d02f4db6e8d358a5ae157347aeb3e6"
+    "generatorSha256": "53f219941e383eeb0f416cf4906bf9bb78fe4c747282b8e12a9fb4e72bb533bd"
   }
 }
