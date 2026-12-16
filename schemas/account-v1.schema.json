@@ -51,12 +51,22 @@
       "required": ["owned", "fitted"],
       "properties": {
         "owned": {
-          "description": "The boats owned, the one aboard included; each other is taken to be at whichever mooring a route boards at.",
+          "description": "The boats owned, the one aboard included; each other is moored at its dock.",
           "type": "array", "uniqueItems": true, "items": { "enum": ["RAFT", "SKIFF", "SLOOP"] }
         },
         "fitted": {
           "description": "The parts for the restricted sea areas: none, the best the account's levels can build, or every part.",
           "enum": ["NONE", "BEST_FOR_LEVELS", "ALL"]
+        },
+        "docks": {
+          "description": "The dock each owned boat is moored at, by the game's dock id (the catalog's docks); a boat with none is at Port Sarim (0).",
+          "type": "object",
+          "propertyNames": { "enum": ["RAFT", "SKIFF", "SLOOP"] },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "focus": {
+          "description": "The teleport focus on every boat: a basic one lets Summon Boat bring a boat to the player's mooring, a greater one also lets the player teleport to it; absent means none.",
+          "enum": ["NONE", "BASIC", "GREATER"]
         },
         "hull": {
           "description": "The hull, which sets the boats' base speed; absent means the estimated 2 tiles a tick.",

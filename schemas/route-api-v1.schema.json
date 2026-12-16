@@ -429,6 +429,7 @@
         "jewelleryBoxes",
         "portals",
         "plantedSpiritTrees",
+        "docks",
         "settings"
       ],
       "properties": {
@@ -487,6 +488,12 @@
           }
         },
         "plantedSpiritTrees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "docks": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/option"

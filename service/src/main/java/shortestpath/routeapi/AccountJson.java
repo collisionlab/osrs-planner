@@ -51,7 +51,7 @@ public final class AccountJson {
 
     /**
      * The player's own boats ({@link Boats}), declared rather than derived from the Sailing level: each owned boat is
-     * taken to be at whichever mooring a route boards at.
+     * moored at its dock, and brought elsewhere only by a shipwright or Summon Boat.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static final class BoatsJson {
@@ -60,12 +60,25 @@ public final class AccountJson {
         public Boats.Fitted fitted = Boats.Fitted.NONE;
         /** Sets the base speed; absent means {@link Boats#ESTIMATED_SPEED}. */
         public Boats.Hull hull;
+        /**
+         * The dock (the game's id, as in the catalog's docks) each owned boat is moored at; a boat with none is at
+         * {@link #DEFAULT_DOCK}.
+         */
+        public Map<Boats.Kind, Integer> docks = new EnumMap<>(Boats.Kind.class);
+        /** The teleport focus on every boat; absent means none. */
+        public Focus focus;
         /** The boat the player is at the helm of, at sea; absent means on foot. */
         public Aboard aboard;
 
+        /** Port Sarim, where a player's first boat is built. */
+        static final int DEFAULT_DOCK = 0;
+
         Boats toBoats() {
-            Boats boats = Boats.atEveryMooring(owned.toArray(new Boats.Kind[0])).fitted(fitted);
+            Map<Boats.Kind, Integer> moored = new EnumMap<>(Boats.Kind.class);
+            for (Boats.Kind kind : owned) moored.put(kind, docks.getOrDefault(kind, DEFAULT_DOCK));
+            Boats boats = Boats.atDocks(moored).fitted(fitted);
             if (hull != null) boats = boats.hull(hull);
+            if (focus != null) boats = boats.focus(focus.value);
             return aboard == null ? boats : boats.boardedAt(aboard.kind, aboard.packed());
         }
 
@@ -81,7 +94,11 @@ public final class AccountJson {
                 json.aboard.at = new RouteApi.WorldPoint(WorldPointUtil.unpackWorldX(boats.aboardTile()),
                     WorldPointUtil.unpackWorldY(boats.aboardTile()), WorldPointUtil.unpackWorldPlane(boats.aboardTile()));
             }
+            for (Boats.Kind kind : json.owned) {
+                if (boats.dock(kind) >= 0) json.docks.put(kind, boats.dock(kind));
+            }
             json.fitted = boats.fitted();
+            json.focus = Focus.of(boats.focus());
             // Hulls share speeds: the best one the level builds, else the first
             for (Boats.Hull hull : Boats.Hull.values()) {
                 if (hull.speed() == boats.speed() && (json.hull == null || hull.sailingLevel() <= sailingLevel)) {
@@ -89,6 +106,20 @@ public final class AccountJson {
                 }
             }
             return json;
+        }
+    }
+
+    /** The teleport focus on the boats ({@link Boats#focus}). */
+    public enum Focus {
+        NONE(Boats.NO_FOCUS), BASIC(Boats.BASIC_FOCUS), GREATER(Boats.GREATER_FOCUS);
+
+        final int value;
+
+        Focus(int value) { this.value = value; }
+
+        static Focus of(int value) {
+            for (Focus focus : values()) if (focus.value == value) return focus == NONE ? null : focus;
+            throw new IllegalArgumentException("unknown teleport focus " + value);
         }
     }
 

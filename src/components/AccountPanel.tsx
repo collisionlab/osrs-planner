@@ -51,11 +51,21 @@ interface AccountForm extends Omit<Account, "inventory" | "runePouch" | "equipme
   minigameTeleportUsedAt: number;
   /** The one respawn unlock, or "" for Lumbridge; kept out of `unlocks`, whose checkboxes would drop it. */
   respawn: string;
-  /** The boats, with "" for no hull (the estimated speed); the boat aboard, if any, is kept as it was. */
-  boats: { owned: Boats["owned"]; fitted: Boats["fitted"]; hull: NonNullable<Boats["hull"]> | ""; aboard?: Boats["aboard"] };
+  /**
+   * The boats, with "" for no hull (the estimated speed), each kind's dock id as a string (whether owned or not) and
+   * "NONE" for no focus; the boat aboard, if any, is kept as it was.
+   */
+  boats: {
+    owned: Boats["owned"]; fitted: Boats["fitted"]; hull: NonNullable<Boats["hull"]> | ""; docks: Record<BoatKind, string>;
+    focus: NonNullable<Boats["focus"]>; aboard?: Boats["aboard"];
+  };
 }
 
-const BOAT_KINDS: [NonNullable<Boats["owned"]>[number], string][] = [["RAFT", "Raft"], ["SKIFF", "Skiff"], ["SLOOP", "Sloop"]];
+type BoatKind = NonNullable<Boats["owned"]>[number];
+const BOAT_KINDS: [BoatKind, string][] = [["RAFT", "Raft"], ["SKIFF", "Skiff"], ["SLOOP", "Sloop"]];
+/** Port Sarim, where a boat with no dock given is moored. */
+const DEFAULT_DOCK = "0";
+const BOAT_FOCUS: [NonNullable<Boats["focus"]>, string][] = [["NONE", "None"], ["BASIC", "Basic"], ["GREATER", "Greater"]];
 const BOAT_PARTS: [Boats["fitted"], string][] = [["NONE", "None"], ["BEST_FOR_LEVELS", "Best for levels"], ["ALL", "Every part"]];
 /** The hulls, with the Sailing level each needs and the speed it gives in tiles a tick. */
 const HULLS: [NonNullable<Boats["hull"]>, string][] = [["WOODEN", "Wooden (1, 1.5)"], ["OAK", "Oak (20, 1.5)"], ["TEAK", "Teak (31, 2)"],
@@ -236,6 +246,8 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
       ...hasHouse ? { house: allPortals ? houseFacts : { ...houseFacts, portals: checked(portals) } } : {},
       ...minigameTeleport === "usedAt" ? { minigameTeleportUsedAt: Number(minigameTeleportUsedAt) } : {},
       ...owned.length || boats.aboard ? { boats: { owned, fitted: boats.fitted, ...boats.hull ? { hull: boats.hull } : {},
+        docks: Object.fromEntries(owned.map(kind => [kind, Number(boats.docks[kind])])),
+        ...boats.focus !== "NONE" ? { focus: boats.focus } : {},
         ...boats.aboard ? { aboard: boats.aboard } : {} } } : {},
     });
   };
@@ -365,11 +377,18 @@ export function AccountPanel({ accounts, selected, catalog, open, onSelect, onSa
 
         <Section id="boats" title="Boats" open={openSections.has("boats")} onToggle={toggleSection}
           summary={checked(values.boats.owned).length ? checked(values.boats.owned).map(kind => kind.toLowerCase()).join(", ") : "None"}>
-          <p className="editor-note">Your own boats, taken to be moored wherever a route boards them.</p>
+          <p className="editor-note">Your own boats, each moored at its dock until a shipwright or Summon Boat brings it elsewhere.</p>
           <fieldset className="check-group"><legend>Owned</legend>
             <div className="option-rows">{BOAT_KINDS.map(([kind, label]) =>
               <SwitchRow key={kind} label={label} value={kind} {...register("boats.owned")} />)}</div>
           </fieldset>
+          {BOAT_KINDS.filter(([kind]) => checked(values.boats.owned).includes(kind)).map(([kind, label]) =>
+            <label key={kind} className="field-label">{label} dock<select {...register(`boats.docks.${kind}`)}>
+              {catalog.docks.map(dock => <option key={dock.id} value={dock.id}>{dock.name}</option>)}</select></label>)}
+          <fieldset className="choice-group"><legend>Teleport focus</legend><div className="segmented-control">
+            {BOAT_FOCUS.map(([id, label]) => <label key={id}>
+              <input type="radio" value={id} {...register("boats.focus")} /><span>{label}</span></label>)}
+          </div></fieldset>
           <fieldset className="choice-group"><legend>Parts for restricted seas</legend><div className="segmented-control">
             {BOAT_PARTS.map(([id, label]) => <label key={id}>
               <input type="radio" value={id} {...register("boats.fitted")} /><span>{label}</span></label>)}
@@ -466,7 +485,11 @@ function formDefaults(account: Account, name: string, catalog: Catalog): Account
     minigameTeleportUsedAt: minigameTeleportUsedAt ?? 0,
     unlocks: account.unlocks.filter(unlock => !isRespawn(unlock)),
     respawn: account.unlocks.find(isRespawn) || "",
-    boats: { owned: boats?.owned ?? [], fitted: boats?.fitted ?? "NONE", hull: boats?.hull ?? "", aboard: boats?.aboard },
+    boats: {
+      owned: boats?.owned ?? [], fitted: boats?.fitted ?? "NONE", hull: boats?.hull ?? "",
+      docks: Object.fromEntries(BOAT_KINDS.map(([kind]) => [kind, String(boats?.docks?.[kind] ?? DEFAULT_DOCK)])) as Record<BoatKind, string>,
+      focus: boats?.focus ?? "NONE", aboard: boats?.aboard,
+    },
   };
 }
 
