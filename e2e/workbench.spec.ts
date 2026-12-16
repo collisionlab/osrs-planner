@@ -250,9 +250,12 @@ test("developer coordinate hover copies surface and inset tiles and freezes the 
     await expect(readout).toContainText(`${point.x} ${point.y} ${point.plane}`);
     return { x: box.x + pixel[0], y: box.y + pixel[1] };
   };
-  await hoverTile({ x: 2862, y: 2997, plane: 0 });
-  await page.keyboard.press("c");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe("2862 2997 0");
+  // A late fit moves the view, which forgets the hovered tile, so hover again until C copies it.
+  await expect(async () => {
+    await hoverTile({ x: 2862, y: 2997, plane: 0 });
+    await page.keyboard.press("c");
+    expect(await page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe("2862 2997 0");
+  }).toPass({ timeout: 20_000 });
   const inset = await hoverTile({ x: 2862, y: 2996, plane: 1 });
   await page.mouse.click(inset.x, inset.y, { button: "right" });
   await expect(page.locator(".map-coordinate-menu")).toContainText("2862 2996 1");
