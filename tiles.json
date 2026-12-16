@@ -1,14 +1,14 @@
 {
   "base": "https://tiles.collisionlab.world",
-  "version": "2796-0d50bab72b3d",
+  "version": "2796-de0a7402ed6d",
   "styles": [
     "standard",
     "tactical",
     "blueprint"
   ],
   "insets": {
-    "version": "ab66d909fcf322692ccf33f0",
-    "tileVersion": "2796-0d50bab72b3d"
+    "version": "c9178e2050a7c3a322cb6080",
+    "tileVersion": "2796-de0a7402ed6d"
   },
   "routingLayers": {
     "version": "b5f1fc9c379e0c9b32175ea9",
