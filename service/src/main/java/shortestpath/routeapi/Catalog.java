@@ -16,6 +16,7 @@ import shortestpath.accounts.PlantedSpiritTree;
 import shortestpath.accounts.Poh;
 import shortestpath.accounts.Spellbook;
 import shortestpath.accounts.Unlock;
+import shortestpath.pathfinder.sailing.SailingMoorings;
 import shortestpath.poh.PohNexusPortal;
 
 /**
@@ -58,6 +59,9 @@ public final class Catalog {
     public final List<Option> portals = portals();
     public final List<Option> plantedSpiritTrees = Arrays.stream(PlantedSpiritTree.values())
         .map(tree -> new Option(tree.name(), tree.pluginName)).collect(Collectors.toList());
+    /** The docks a boat can be moored at, by the game's dock id, in the plugin's mooring order. */
+    public final List<Option> docks = SailingMoorings.all().stream().filter(mooring -> mooring.dock() >= 0)
+        .map(mooring -> new Option(String.valueOf(mooring.dock()), mooring.name())).collect(Collectors.toList());
     public final List<PlannerSettings.Setting> settings = PlannerSettings.catalog();
 
     private static List<Option> portals() {

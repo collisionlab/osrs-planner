@@ -24,6 +24,7 @@ export const catalog: Catalog = {
   jewelleryBoxes: ["NONE", "FANCY", "ORNATE"].map(id => ({ id, name: id[0] + id.slice(1).toLowerCase() })),
   portals: [{ id: "Varrock Portal", name: "Varrock" }],
   plantedSpiritTrees: [{ id: "FARMING_GUILD", name: "Farming Guild" }],
+  docks: [{ id: "0", name: "Port Sarim" }, { id: "6", name: "Catherby" }],
   settings: [
     setting("avoidWilderness", "Avoid wilderness", "boolean", true, "EVERYDAY"),
     setting("includeBankPath", "Include path to bank", "boolean", true, "EVERYDAY"),
