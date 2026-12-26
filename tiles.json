@@ -7,16 +7,16 @@
     "blueprint"
   ],
   "insets": {
-    "version": "7f8c96d026c983da5a08303d",
+    "version": "ebc751ad98d22a5093504935",
     "tileVersion": "2807-f685b7f40153"
   },
   "routingLayers": {
-    "version": "d70fd10cc5572abb6bc1c5b0",
+    "version": "02b47e5ac651e73958034af2",
     "tileVersion": "2807-f685b7f40153",
     "collisionContentSha256": "f35af62e5a3355278dc8dcb9f4f9036dbb7d05818f6aa35598b60ec5e3b9555e",
-    "transportSha256": "a18c0e1ced3c524828c1f0b8f4bae3b7ea1f06a3e3f52d2dedb3cfa6348ac974",
+    "transportSha256": "13f51c32715d2ecc5946fd39a0baae1c5913941b6cdcfd57ddc74957974741e1",
     "separatorSha256": "bb7c7a2ffd1fb77124b012598cb4ddc6ee00478044737e8bb0b210fb5385af29",
-    "pluginRevision": "a30478fa08a4ef13da5efa1c7544a598093539e8",
+    "pluginRevision": "ede6ea3ada70bd5b19c54fa6c69afe6836ed0524",
     "generatorSha256": "57955621c700ec4aab6af5ec641facde96197375e8b53069c4bf4d8a1b8ffcb2"
   }
 }
