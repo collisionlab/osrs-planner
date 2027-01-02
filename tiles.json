@@ -1,22 +1,22 @@
 {
   "base": "https://tiles.collisionlab.world",
-  "version": "2807-2339dc363649",
+  "version": "2807-2752a307dcb3",
   "styles": [
     "standard",
     "tactical",
     "blueprint"
   ],
   "insets": {
-    "version": "98edba06f88d8af02e0e7973",
-    "tileVersion": "2807-2339dc363649"
+    "version": "891e18d178cbfed4d20003b3",
+    "tileVersion": "2807-2752a307dcb3"
   },
   "routingLayers": {
-    "version": "58127469a044a0c103b9c6c5",
-    "tileVersion": "2807-2339dc363649",
+    "version": "45a30f0b61e4eab98151942e",
+    "tileVersion": "2807-2752a307dcb3",
     "collisionContentSha256": "3824b74f077e7a03ece0cf228b2b22d6ab04c865bf6b4b4f1a2d92bf6c0e371a",
     "transportSha256": "c1ccb36fc5c6788340d7625a5152530ef3a3753900d21f855cf8973c82fddbfd",
     "separatorSha256": "5405d43bee7024b4c0dede12d508335caa4f7bb09597579291f94e4d15826400",
     "pluginRevision": "d4c25b2e5d322ad31c81aff1e1759f19626ceb82",
-    "generatorSha256": "d85a6d885f12bd3e06f7ef367b882b7856fa638ac89e9f0f248b35d7a6d4be72"
+    "generatorSha256": "5757c5c5b329293b09443e08da64093ad209cc60e706c1104bb33f56f705e2ca"
   }
 }
