@@ -12,12 +12,19 @@ function groups(settings: Setting[]): { title: string; note?: string; settings: 
   return [
     { title: "Transports", settings: inGroup("TRANSPORT"), label: name => capitalise(name.replace(/^Use /, "")) },
     { title: "Transport thresholds", note: "Extra tiles a transport must save before it is preferred.", settings: inGroup("THRESHOLD"),
-      label: name => name.replace(/ threshold$/, "") },
+      label: name => name.replace(/ threshold$/i, "") },
     { title: "Advanced", settings: inGroup("ADVANCED") },
   ];
 }
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The plugin names these under a "Teleport items" heading the planner does not have. */
+const everydayLabels: Record<string, string | undefined> = {
+  inventoryTeleportItems: "Inventory teleport items",
+  bankTeleportItems: "Bank teleport items",
+  teleportItemCheck: "Teleport item check",
+};
 
 const MAX_INT = 2_147_483_647;
 
@@ -67,7 +74,7 @@ export function RouteSettings({ settings, changed, onChange }: {
   return <div className="route-options">
     <div className="option-rows">
       {pinned.map(setting => <SettingField key={setting.key} setting={setting} changed={changed}
-      label={setting.key === "useTeleportationItems" ? "Teleport items" : undefined} onChange={onChange} />)}
+      label={everydayLabels[setting.key]} onChange={onChange} />)}
     </div>
     {groups(settings).filter(group => group.settings.length).map(group => {
       const count = group.settings.filter(setting => setting.key in changed).length;

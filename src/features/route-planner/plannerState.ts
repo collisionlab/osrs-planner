@@ -27,17 +27,36 @@ function parseSettingValue(value: string): SettingValue {
   return /^\d+$/.test(value) ? Number(value) : value;
 }
 
+/** The plugin's old combined teleport item modes: the inventory filter, bank filter and item check each stood for. */
+const teleportItemModes = new Map<SettingValue, [string, string, string]>([
+  ["NONE", ["NONE", "NONE", "CARRIED"]],
+  ["INVENTORY", ["ALL", "NONE", "CARRIED"]],
+  ["INVENTORY_NON_CONSUMABLE", ["PERMANENT", "NONE", "CARRIED"]],
+  ["INVENTORY_AND_BANK", ["ALL", "ALL", "CARRIED"]],
+  ["INVENTORY_AND_BANK_NON_CONSUMABLE", ["PERMANENT", "PERMANENT", "CARRIED"]],
+  ["INVENTORY_ALL_AND_BANK_NON_CONSUMABLE", ["ALL", "PERMANENT", "CARRIED"]],
+  ["UNLOCKED", ["ALL", "NONE", "UNLOCKED"]],
+  ["UNLOCKED_NON_CONSUMABLE", ["PERMANENT", "NONE", "UNLOCKED"]],
+  ["ALL", ["ALL", "NONE", "EVERYTHING"]],
+  ["ALL_NON_CONSUMABLE", ["PERMANENT", "NONE", "EVERYTHING"]],
+]);
+
 /**
- * Migrate old links and saved settings to the current plugin: A* is the only engine, and its
- * weight setting is now `aStarHeuristicWeight`.
+ * Migrate old links and saved settings to the current plugin: A* is the only engine, its weight
+ * setting is now `aStarHeuristicWeight`, and the teleport item mode and bank path switch are now
+ * an inventory filter, a bank filter and an item check. A current setting beats a migrated one.
  */
 export function renamedSettings(settings: ChangedSettings): ChangedSettings {
+  const migrated: ChangedSettings = {};
   const result: ChangedSettings = {};
   for (const [key, value] of Object.entries(settings)) {
-    if (key === "exactHeuristicWeight") result.aStarHeuristicWeight = value;
-    else if (key !== "pathfinderBackend") result[key] = value;
+    const mode = key === "useTeleportationItems" ? teleportItemModes.get(value) : undefined;
+    if (key === "exactHeuristicWeight") migrated.aStarHeuristicWeight = value;
+    else if (mode) [migrated.inventoryTeleportItems, migrated.bankTeleportItems, migrated.teleportItemCheck] = mode;
+    else if (key !== "pathfinderBackend" && key !== "includeBankPath") result[key] = value;
   }
-  return result;
+  if (settings.includeBankPath === false) migrated.bankTeleportItems = "NONE";
+  return { ...migrated, ...result };
 }
 
 /** The settings the URL changes; with none, `fallback` (the settings this browser last used). */

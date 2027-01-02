@@ -24,7 +24,7 @@ public class RoutePlansTest {
         List<PathStep> steps = List.of(new PathStep(start, BankVisitState.CARRIED),
             new PathStep(start, BankVisitState.BANKED), new PathStep(target, BankVisitState.BANKED, chosen));
         PathfinderResult result = new PathfinderResult(start, target, true, steps, target,
-            0, 0, 0, PathTerminationReason.TARGET_REACHED);
+            PathfinderResult.NO_PATH_COST, 0, 0, 0, PathTerminationReason.TARGET_REACHED, null, null);
         RouteApi.RoutePlan plan = RoutePlans.plan(null, null, result,
             Profiles.EARLY.setup(new ProfileContext(start, true)).compile().getConfig(),
             String::valueOf);
@@ -48,7 +48,7 @@ public class RoutePlansTest {
     private static RouteApi.RoutePlan plan(List<PathStep> steps, int cost) {
         int start = steps.get(0).getPackedPosition(), end = steps.get(steps.size() - 1).getPackedPosition();
         PathfinderResult result = new PathfinderResult(start, end, true, steps, end, cost, 0, 0, 0,
-            PathTerminationReason.TARGET_REACHED);
+            PathTerminationReason.TARGET_REACHED, null, null);
         return RoutePlans.plan(null, null, result, Profiles.EARLY.setup(new ProfileContext(start, true)).compile().getConfig(),
             String::valueOf);
     }

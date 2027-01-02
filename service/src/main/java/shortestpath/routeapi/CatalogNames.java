@@ -46,6 +46,7 @@ final class CatalogNames {
         names.put(Unlock.FENKENSTRAIN_BRIDGE_SOUTH, "Fenkenstrain's Castle bridge (south)");
         names.put(Unlock.KARAMJA_DUNGEON_BACKDOOR, "Karamja dungeon back door");
         names.put(Unlock.OBSERVATORY_SHORTCUT_ROPE, "Observatory shortcut rope");
+        names.put(Unlock.VIYELDI_CAVES_SHORTCUT_ROPE, "Viyeldi caves shortcut rope");
         names.put(Unlock.DWARVEN_MINE_CREVICE, "Dwarven Mine crevice");
         names.put(Unlock.HOSIDIUS_DUNGEON_WEST_DOOR, "Hosidius dungeon west door");
         names.put(Unlock.HOSIDIUS_DUNGEON_EAST_DOOR, "Hosidius dungeon east door");

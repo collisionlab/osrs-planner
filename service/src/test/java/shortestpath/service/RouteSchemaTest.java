@@ -13,7 +13,7 @@ class RouteSchemaTest {
     void schemaAcceptsPlannerRequestsAndRejectsMalformedOnes() {
         ObjectNode request = Requests.MAPPER.valueToTree(Requests.route("mid", 3222, 3218, 3210, 3424));
         ((ObjectNode) request.get("settings")).put("useFairyRings", false).put("costBoats", 10)
-            .put("useTeleportationItems", "ALL");
+            .put("inventoryTeleportItems", "PERMANENT");
         VALIDATOR.validate(request);
 
         assertRejected(request, "settings", Requests.MAPPER.createObjectNode().set("useFairyRings",

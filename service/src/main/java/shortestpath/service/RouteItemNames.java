@@ -65,9 +65,7 @@ public final class RouteItemNames {
                     continue;
                 }
                 for (ItemRequirement requirement : transport.getItemRequirements().getRequirements()) {
-                    add(result, requirement.getItemIds());
-                    add(result, requirement.getStaffIds());
-                    add(result, requirement.getOffhandIds());
+                    requirement.getBranches().forEach(branch -> branch.ids().forEach(result::add));
                 }
             }
         }

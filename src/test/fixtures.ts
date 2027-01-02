@@ -5,6 +5,8 @@ const setting = (key: string, name: string, type: Setting["type"], defaultValue:
   choices?: Setting["choices"]): Setting => ({ key, name, description: name, group, type, defaultValue,
   section: group === "THRESHOLD" ? "Transport Thresholds" : "Settings", ...choices ? { choices } : {} });
 
+const teleportItemFilters = [{ id: "NONE", name: "None" }, { id: "PERMANENT", name: "Permanent" }, { id: "ALL", name: "All" }];
+
 /** A small slice of the route service's catalog. */
 export const catalog: Catalog = {
   skills: [{ id: "AGILITY", name: "Agility" }, { id: "ATTACK", name: "Attack" }],
@@ -27,9 +29,8 @@ export const catalog: Catalog = {
   docks: [{ id: "0", name: "Port Sarim" }, { id: "6", name: "Catherby" }],
   settings: [
     setting("avoidWilderness", "Avoid wilderness", "boolean", true, "EVERYDAY"),
-    setting("includeBankPath", "Include path to bank", "boolean", true, "EVERYDAY"),
-    setting("useTeleportationItems", "Use teleportation items", "choice", "INVENTORY_AND_BANK", "EVERYDAY",
-      [{ id: "NONE", name: "None" }, { id: "INVENTORY_AND_BANK", name: "Inventory and bank" }, { id: "ALL", name: "All" }]),
+    setting("inventoryTeleportItems", "Inventory Items", "choice", "ALL", "EVERYDAY", teleportItemFilters),
+    setting("bankTeleportItems", "Bank Items", "choice", "ALL", "EVERYDAY", teleportItemFilters),
     setting("useFairyRings", "Use fairy rings", "boolean", true, "TRANSPORT"),
     setting("costBoats", "Boat threshold", "integer", 0, "THRESHOLD"),
     setting("currencyThreshold", "Currency threshold", "integer", 2147483647, "ADVANCED"),
