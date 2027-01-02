@@ -1,7 +1,6 @@
 package shortestpath.routeapi;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -66,12 +65,8 @@ public final class Catalog {
 
     private static List<Option> portals() {
         List<Option> portals = new ArrayList<>();
-        try {
-            Util.each("/poh-nexus-portals.tsv", (line, cols) ->
-                portals.add(new Option(cols[3].split(",")[0], PohNexusPortal.valueOf(cols[0]).toString())));
-        } catch (IOException e) {
-            throw new IllegalStateException("failed to load POH portals", e);
-        }
+        Util.each("/poh-nexus-portals.tsv", (line, cols) ->
+            portals.add(new Option(cols[3].split(",")[0], PohNexusPortal.valueOf(cols[0]).toString())));
         return List.copyOf(portals);
     }
 

@@ -17,6 +17,7 @@ import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.requirement.model.ItemRequirement;
+import shortestpath.requirement.model.SkillLevels;
 
 /**
  * Turns a pathfinder result into a {@code route-api-v1} plan: consecutive walking steps become a
@@ -113,30 +114,29 @@ public final class RoutePlans {
         List<RouteApi.Capability> result = new ArrayList<>();
         transport.getQuests().stream().sorted(Comparator.comparing(Quest::getName))
             .forEach(quest -> result.add(capability("quest", quest.getName())));
-        int[] levels = transport.getSkillLevels().toArray();
-        Skill[] skills = Skill.values();
-        for (int i = 0; i < skills.length && i < levels.length; i++) {
-            if (levels[i] > 0) {
-                result.add(capability("skill", levels[i] + " " + skills[i].getName()));
+        SkillLevels levels = transport.getSkillLevels();
+        for (Skill skill : Skill.values()) {
+            if (levels.get(skill) > 0) {
+                result.add(capability("skill", levels.get(skill) + " " + skill.getName()));
             }
         }
-        // The plugin stores total level, combat level and quest points after the skills.
-        if (levels.length > skills.length && levels[skills.length] > 0) {
-            result.add(capability("skill", levels[skills.length] + " total level"));
+        if (levels.get(SkillLevels.TOTAL_LEVEL_INDEX) > 0) {
+            result.add(capability("skill", levels.get(SkillLevels.TOTAL_LEVEL_INDEX) + " total level"));
         }
-        if (levels.length > skills.length + 1 && levels[skills.length + 1] > 0) {
-            result.add(capability("skill", levels[skills.length + 1] + " combat level"));
+        if (levels.get(SkillLevels.COMBAT_LEVEL_INDEX) > 0) {
+            result.add(capability("skill", levels.get(SkillLevels.COMBAT_LEVEL_INDEX) + " combat level"));
         }
-        if (levels.length > skills.length + 2 && levels[skills.length + 2] > 0) {
-            result.add(capability("skill", levels[skills.length + 2] + " quest points"));
+        if (levels.get(SkillLevels.QUEST_POINTS_INDEX) > 0) {
+            result.add(capability("skill", levels.get(SkillLevels.QUEST_POINTS_INDEX) + " quest points"));
         }
         if (transport.getItemRequirements() != null) {
             for (ItemRequirement item : transport.getItemRequirements().getRequirements()) {
-                if (item.getItemIds() == null || item.getItemIds().length == 0) {
-                    continue;
-                }
-                String name = itemName.apply(item.getItemIds()[0]);
-                result.add(capability("item", item.getQuantity() > 1 ? name + " x" + item.getQuantity() : name));
+                // Of several alternatives, the first that is an item, with the quantity it needs.
+                item.getBranches().stream().filter(branch -> branch.getItemIds() != null && branch.getItemIds().length > 0)
+                    .findFirst().ifPresent(branch -> {
+                        String name = itemName.apply(branch.getItemIds()[0]);
+                        result.add(capability("item", branch.getQuantity() > 1 ? name + " x" + branch.getQuantity() : name));
+                    });
             }
         }
         return result;

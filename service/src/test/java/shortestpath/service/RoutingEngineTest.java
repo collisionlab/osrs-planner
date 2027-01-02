@@ -41,14 +41,13 @@ class RoutingEngineTest {
     @Test
     void settingsReachThePathfinder() {
         RouteApi.RouteRequest request = Requests.route("maxed", 3222, 3218, 2757, 3477);
-        request.settings.put("includeBankPath", false);
-        request.settings.put("useTeleportationItems", "INVENTORY");
+        request.settings.put("bankTeleportItems", "NONE");
 
         RouteApi.RoutePlan fastest = ENGINE.route(request);
         List<String> avoided = List.of("useTeleportationSpells", "useTeleportationSpellsHome",
             "useTeleportationMinigames", "useTeleportationPortals", "useFairyRings", "useSpiritTrees");
         avoided.forEach(key -> request.settings.put(key, false));
-        request.settings.put("useTeleportationItems", "NONE");
+        request.settings.put("inventoryTeleportItems", "NONE");
         RouteApi.RoutePlan restricted = ENGINE.route(request);
 
         assertTrue(fastest.reachable && restricted.reachable);

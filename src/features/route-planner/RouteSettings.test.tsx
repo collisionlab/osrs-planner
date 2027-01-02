@@ -17,8 +17,8 @@ describe("route settings", () => {
     const onChange = renderSettings();
     fireEvent.click(screen.getByRole("checkbox", { name: "Use fairy rings" }));
     expect(onChange).toHaveBeenLastCalledWith({ useFairyRings: false });
-    fireEvent.change(screen.getByRole("combobox", { name: /Use teleportation items/ }), { target: { value: "ALL" } });
-    expect(onChange).toHaveBeenLastCalledWith({ useTeleportationItems: "ALL" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Bank Items" }), { target: { value: "NONE" } });
+    expect(onChange).toHaveBeenLastCalledWith({ bankTeleportItems: "NONE" });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Boat threshold" }), { target: { value: "25" } });
     expect(onChange).toHaveBeenLastCalledWith({ costBoats: 25 });
   });

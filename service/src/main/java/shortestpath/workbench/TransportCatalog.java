@@ -454,7 +454,7 @@ public final class TransportCatalog {
             TransportType type = file.type;
             String path = RESOURCES + file.path;
             Map<Integer, Set<Transport>> own = new HashMap<>();
-            ResourceLoader.addTransportsFromContents(own, file.contents, type, type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
+            ResourceLoader.addTransportsFromContents(own, file.contents, type, type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
             List<Transport> made = byFile.computeIfAbsent(path, key -> new ArrayList<>());
             own.forEach((origin, transports) -> {
                 all.computeIfAbsent(origin, key -> new LinkedHashSet<>()).addAll(transports);

@@ -11,7 +11,7 @@ describe("planner URL state", () => {
       start: { name: "Custom", coordinate: { x: 3200, y: 3201, plane: 1 } },
       destination: { name: "Lumbridge", placeId: "lumbridge", coordinate: { x: 3222, y: 3218, plane: 0 } },
       accountId: "early",
-      settings: { avoidWilderness: false, costBoats: 12, useTeleportationItems: "ALL" },
+      settings: { avoidWilderness: false, costBoats: 12, bankTeleportItems: "NONE" },
     };
     const params = writePlannerUrl(state);
     expect(params.get("costBoats")).toBe("12");
@@ -71,6 +71,20 @@ describe("planner URL state", () => {
       expect(readPlannerUrl(params).start).toBeUndefined();
       expect(plannerUrlWarnings(params, ["mid"])).toContain("The shared start location was invalid and has been ignored.");
     }
+  });
+
+  it("migrates the old teleport item mode and bank path switch", () => {
+    const migrate = (query: string) => readPlannerUrl(new URLSearchParams(query)).settings;
+    expect(migrate("useTeleportationItems=ALL_NON_CONSUMABLE&costBoats=12")).toEqual({
+      inventoryTeleportItems: "PERMANENT", bankTeleportItems: "NONE", teleportItemCheck: "EVERYTHING", costBoats: 12,
+    });
+    expect(migrate("includeBankPath=false")).toEqual({ bankTeleportItems: "NONE" });
+    expect(migrate("includeBankPath=true&costBoats=12")).toEqual({ costBoats: 12 });
+    expect(migrate("includeBankPath=false&useTeleportationItems=INVENTORY_AND_BANK")).toEqual({
+      inventoryTeleportItems: "ALL", bankTeleportItems: "NONE", teleportItemCheck: "CARRIED",
+    });
+    expect(migrate("bankTeleportItems=PERMANENT&useTeleportationItems=NONE").bankTeleportItems).toBe("PERMANENT");
+    expect(readPlannerUrl(new URLSearchParams(), { includeBankPath: false }).settings).toEqual({ bankTeleportItems: "NONE" });
   });
 
   it("migrates settings from before the plugin's A* changes", () => {

@@ -9,15 +9,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.Test;
-import shortestpath.settings.TeleportationItem;
+import shortestpath.settings.TeleportItemCheck;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.profiles.PluginSettings;
 
 public class PlannerSettingsTest {
     @Test
     public void everyRoutingConfigItemIsASettingAndDisplayAndHouseItemsAreNot() {
         Set<String> keys = PlannerSettings.catalog().stream().map(setting -> setting.key).collect(Collectors.toSet());
-        assertTrue(keys.containsAll(Set.of("useFairyRings", "costBoats", "useTeleportationItems", "currencyThreshold",
-            "aStarHeuristicWeight", "costBankVisit")));
+        assertTrue(keys.containsAll(Set.of("useFairyRings", "costBoats", "inventoryTeleportItems",
+            "bankTeleportItems", "teleportItemCheck", "currencyThreshold", "aStarHeuristicWeight", "costBankVisit")));
         // Unlocks the game doesn't report are account facts, not route settings.
         assertFalse(keys.contains("unlockCanoeAxe"));
         assertFalse(keys.contains("respawnPrifddinas"));
@@ -44,13 +45,15 @@ public class PlannerSettingsTest {
     public void jsonValuesOverrideThePlannerDefaults() {
         PluginSettings defaults = PlannerSettings.fromJson(null);
         assertFalse(defaults.isBypassVarbitChecks());
-        assertEquals(TeleportationItem.INVENTORY_AND_BANK, defaults.useTeleportationItems());
+        assertEquals(TeleportItemFilter.ALL, defaults.inventoryTeleportItems());
+        assertEquals(TeleportItemFilter.ALL, defaults.bankTeleportItems());
+        assertEquals(TeleportItemCheck.CARRIED, defaults.teleportItemCheck());
 
         PluginSettings settings = PlannerSettings.fromJson(Map.of("useFairyRings", false, "costBoats", 12,
-            "useTeleportationItems", "ALL"));
+            "bankTeleportItems", "PERMANENT"));
         assertFalse(settings.useFairyRings());
         assertEquals(12, settings.costBoats());
-        assertEquals(TeleportationItem.ALL, settings.useTeleportationItems());
+        assertEquals(TeleportItemFilter.PERMANENT, settings.bankTeleportItems());
     }
 
     @Test
@@ -58,6 +61,6 @@ public class PlannerSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> PlannerSettings.fromJson(Map.of("drawMap", true)));
         assertThrows(IllegalArgumentException.class, () -> PlannerSettings.fromJson(Map.of("costBoats", "ten")));
         assertThrows(IllegalArgumentException.class,
-            () -> PlannerSettings.fromJson(Map.of("useTeleportationItems", "EVERYTHING")));
+            () -> PlannerSettings.fromJson(Map.of("bankTeleportItems", "EVERYTHING")));
     }
 }

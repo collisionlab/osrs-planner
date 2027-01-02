@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import shortestpath.settings.ConfigItems;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.Effect;
 import shortestpath.settings.TeleportationItem;
@@ -20,7 +19,7 @@ import shortestpath.profiles.PluginSettings;
 /**
  * The plugin settings the web planner can change, as JSON: each is one of the plugin's own config
  * keys ({@link ConfigKey}) that changes a route, keyed by its {@link PluginSettings} accessor, with the
- * plugin's name and description ({@link ConfigItems}), in the plugin's key order. A route request carries only the settings that differ from {@link #defaults()}.
+ * plugin's name and description, in the plugin's key order. A route request carries only the settings that differ from {@link #defaults()}.
  *
  * <p>Left out: display, colour and hotkey items, which never affect a route; the house items, which
  * come from the account's {@code Poh}; the unlocks the game doesn't report, which are account facts
@@ -52,8 +51,8 @@ public final class PlannerSettings {
         ADVANCED
     }
 
-    private static final Set<String> EVERYDAY = Set.of("avoidWilderness", "includeBankPath", "preferredBank",
-        "useTeleportationItems");
+    private static final Set<String> EVERYDAY = Set.of("avoidWilderness", "inventoryTeleportItems",
+        "bankTeleportItems", "teleportItemCheck", "preferredBank");
     private static final Set<String> ADVANCED = Set.of("currencyThreshold", "boatRecoveryThreshold",
         "unreachableTargetDistance", "calculationCutoff", "aStarHeuristicWeight", "collisionAwareBlockedTargets");
     /** Transport switches whose key does not start with {@code use}. */
@@ -139,7 +138,6 @@ public final class PlannerSettings {
         settings.setBypassVarbitChecks(false);
         settings.setBypassVarPlayerChecks(false);
         settings.setUseTeleportationItems(TeleportationItem.INVENTORY_AND_BANK);
-        settings.setIncludeBankPath(true);
         settings.setCurrencyThreshold(Integer.MAX_VALUE);
         settings.setCalculationCutoff(25);
         settings.setUseSeasonalTransports(false);
@@ -210,8 +208,7 @@ public final class PlannerSettings {
                 // ConfigParityTest requires a setter for every functional key; others are derived.
                 continue;
             }
-            ConfigItems.Meta item = ConfigItems.of(row.getKey());
-            result.put(key, new Setting(key, item.name(), item.description().replace("<br>", " "),
+            result.put(key, new Setting(key, row.getLabel(), row.getDescription().replace("<br>", " "),
                 key.startsWith("cost") ? "Transport Thresholds" : "Settings", type, setter,
                 json(invoke(getter, defaults))));
         }
